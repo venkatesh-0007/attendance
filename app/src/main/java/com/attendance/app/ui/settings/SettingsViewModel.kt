@@ -6,17 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.attendance.app.data.local.SecurePreferences
 import com.attendance.app.data.repository.AttendanceRepository
-import com.attendance.app.worker.SyncWorker
+import com.attendance.app.worker.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -147,19 +143,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun rescheduleWorker(context: Context) {
-        val intervalMinutes = prefs.refreshIntervalMinutes.toLong().coerceAtLeast(15L)
-        val constraints = androidx.work.Constraints.Builder()
-            .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
-            .build()
-
-        val syncRequest = PeriodicWorkRequestBuilder<SyncWorker>(intervalMinutes, TimeUnit.MINUTES)
-            .setConstraints(constraints)
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "AttendanceSyncWork",
-            ExistingPeriodicWorkPolicy.UPDATE,
-            syncRequest
-        )
+        SyncScheduler.schedulePeriodicSync(context.applicationContext, replaceExisting = true)
     }
 }

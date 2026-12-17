@@ -145,4 +145,32 @@ class AttendanceSerializationTest {
         val fallbackIndex = response.getTodayColumnIndex("28/07")
         assertEquals(-1, fallbackIndex)
     }
+
+    @Test
+    fun testWidgetStateMappingRespectsCustomThresholdAndName() {
+        val payload = """
+            {
+                "student_name": "Venkatesh",
+                "roll_number": ":24L31A4461",
+                "total_info": {
+                    "total_attended": 80,
+                    "total_held": 100,
+                    "total_percentage": "80.00%",
+                    "hours_can_skip": 6,
+                    "additional_hours_needed": 0
+                }
+            }
+        """.trimIndent()
+        val response = json.decodeFromString<AttendanceResponse>(payload)
+
+        val safeWidget = response.toWidgetState(targetThreshold = 75.0, lastUpdatedMillis = 1000L, customName = "My Acc")
+        assertEquals("My Acc", safeWidget.studentName)
+        assertEquals(6, safeWidget.periodsCanSkip)
+        assertEquals(com.attendance.app.data.model.OverallAttendanceStatus.SAFE, safeWidget.attendanceStatus)
+
+        val criticalWidget = response.toWidgetState(targetThreshold = 85.0, lastUpdatedMillis = 1000L)
+        assertEquals("Venkatesh", criticalWidget.studentName)
+        assertEquals(com.attendance.app.data.model.OverallAttendanceStatus.CRITICAL, criticalWidget.attendanceStatus)
+        assertEquals(34, criticalWidget.periodsNeedToAttend)
+    }
 }

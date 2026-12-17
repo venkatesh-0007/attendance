@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,15 +22,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import androidx.datastore.preferences.core.stringPreferencesKey
 import com.attendance.app.data.local.SecurePreferences
 import com.attendance.app.data.repository.AttendanceRepository
+import com.attendance.app.theme.AttendanceTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -48,6 +51,7 @@ class WidgetConfigureActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setResult(Activity.RESULT_CANCELED)
 
         appWidgetId = intent?.extras?.getInt(
@@ -61,7 +65,18 @@ class WidgetConfigureActivity : ComponentActivity() {
         }
 
         setContent {
-            MaterialTheme {
+            val darkTheme = when (prefs.darkMode) {
+                "LIGHT" -> false
+                "DARK" -> true
+                else -> isSystemInDarkTheme()
+            }
+            val accentColor = remember(prefs.accentColor) {
+                prefs.accentColor?.let { hex ->
+                    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+                }
+            }
+
+            AttendanceTheme(darkTheme = darkTheme, accentColor = accentColor) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -73,6 +88,8 @@ class WidgetConfigureActivity : ComponentActivity() {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
                             .padding(24.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -180,7 +197,7 @@ class WidgetConfigureActivity : ComponentActivity() {
                                     try {
                                         val glanceId = GlanceAppWidgetManager(this@WidgetConfigureActivity)
                                             .getGlanceIdBy(appWidgetId)
-                                        
+
                                         updateAppWidgetState(
                                             this@WidgetConfigureActivity,
                                             PreferencesGlanceStateDefinition,
@@ -190,10 +207,21 @@ class WidgetConfigureActivity : ComponentActivity() {
                                                 this[SELECTED_STUDENT_ID_KEY] = targetId
                                             }
                                         }
-                                        
-                                        AttendanceWidget().update(this@WidgetConfigureActivity, glanceId)
-                                        DashboardWidget().update(this@WidgetConfigureActivity, glanceId)
-                                        BadgeWidget().update(this@WidgetConfigureActivity, glanceId)
+
+                                        val providerClass = AppWidgetManager.getInstance(this@WidgetConfigureActivity)
+                                            .getAppWidgetInfo(appWidgetId)
+                                            ?.provider
+                                            ?.className
+
+                                        when (providerClass) {
+                                            AttendanceWidgetReceiver::class.java.name ->
+                                                AttendanceWidget().update(this@WidgetConfigureActivity, glanceId)
+                                            DashboardWidgetReceiver::class.java.name ->
+                                                DashboardWidget().update(this@WidgetConfigureActivity, glanceId)
+                                            BadgeWidgetReceiver::class.java.name ->
+                                                BadgeWidget().update(this@WidgetConfigureActivity, glanceId)
+                                            else -> WidgetUpdater.updateAll(this@WidgetConfigureActivity)
+                                        }
                                     } catch (e: Exception) {
                                         e.printStackTrace()
                                     }

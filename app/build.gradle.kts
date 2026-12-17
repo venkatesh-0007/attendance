@@ -22,7 +22,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -119,7 +120,7 @@ dependencies {
   // Retrofit & OkHttp
   implementation(libs.retrofit)
   implementation(libs.retrofit.converter.kotlinx.serialization)
-  implementation(libs.okhttp.logging.interceptor)
+  implementation(libs.okhttp)
 
   // Serialization
   implementation(libs.kotlinx.serialization.json)

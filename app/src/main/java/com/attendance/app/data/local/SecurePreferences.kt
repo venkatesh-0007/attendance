@@ -7,19 +7,44 @@ import androidx.security.crypto.EncryptedSharedPreferences
 
 class SecurePreferences(context: Context) {
 
-    private val masterKey = MasterKey.Builder(context)
-        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-        .build()
+    private val appContext = context.applicationContext
 
-    private val prefs: SharedPreferences = EncryptedSharedPreferences.create(
-        context,
-        "secure_attendance_prefs",
-        masterKey,
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-    )
+    private val masterKey by lazy {
+        MasterKey.Builder(appContext)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+    }
+
+    private val prefs: SharedPreferences by lazy {
+        EncryptedSharedPreferences.create(
+            appContext,
+            PREFS_FILE_NAME,
+            masterKey,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    }
+
+    fun registerChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
 
     companion object {
+        private const val PREFS_FILE_NAME = "secure_attendance_prefs"
+
+        @Volatile
+        private var instance: SecurePreferences? = null
+
+        fun getInstance(context: Context): SecurePreferences {
+            return instance ?: synchronized(this) {
+                instance ?: SecurePreferences(context.applicationContext).also { instance = it }
+            }
+        }
+
         private const val KEY_STUDENT_ID = "student_id"
         private const val KEY_PASSWORD = "password"
         private const val KEY_REFRESH_INTERVAL = "refresh_interval_minutes"

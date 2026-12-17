@@ -6,6 +6,7 @@ import com.attendance.app.data.model.AttendanceResponse
 import com.attendance.app.data.model.UserAccount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,8 @@ class AttendanceRepository(
     private val json: Json,
     private val context: android.content.Context? = null
 ) {
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private val _attendance = MutableStateFlow<AttendanceResponse?>(null)
     val attendance: StateFlow<AttendanceResponse?> = _attendance.asStateFlow()
 
@@ -90,7 +93,7 @@ class AttendanceRepository(
         _attendance.value = null // Clear current state to force reload from new cache
         loadCachedData()
         context?.let { ctx ->
-            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            repoScope.launch {
                 com.attendance.app.widget.WidgetUpdater.updateAll(ctx)
             }
         }
@@ -175,7 +178,7 @@ class AttendanceRepository(
                     prefs.setAttendanceCache(studentId, jsonStr)
                     prefs.setLastUpdated(studentId, now)
 
-                    if (shouldMakeActive && prefs.studentId == studentId) {
+                    if (shouldMakeActive) {
                         prefs.studentId = studentId
                         prefs.password = password
                         _attendance.value = response

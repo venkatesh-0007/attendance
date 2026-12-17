@@ -32,7 +32,7 @@ private val SpatialEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 @Composable
 fun MainNavigation(initialTarget: String? = null) {
     val context = LocalContext.current
-    val prefs = remember { SecurePreferences(context) }
+    val prefs = remember { SecurePreferences.getInstance(context) }
     val isLoggedIn = prefs.hasCredentials
 
     val startDestination = if (isLoggedIn) Dashboard else Login
@@ -120,6 +120,7 @@ fun MainNavigation(initialTarget: String? = null) {
             entry<Login> {
                 LoginScreen(
                     onLoginSuccess = {
+                        com.attendance.app.worker.SyncScheduler.schedulePeriodicSync(context, replaceExisting = false)
                         while (backStack.size > 0) {
                             backStack.removeLastOrNull()
                         }

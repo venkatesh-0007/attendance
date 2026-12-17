@@ -1,6 +1,5 @@
 package com.attendance.app
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +24,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var repository: AttendanceRepository
 
+    @Inject
+    lateinit var prefs: SecurePreferences
+
     private var targetScreenState by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,21 +36,19 @@ class MainActivity : ComponentActivity() {
         handleWidgetIntent(intent)
 
         setContent {
-            val prefs = remember { SecurePreferences(applicationContext) }
             var darkModeSetting by remember { mutableStateOf(prefs.darkMode) }
             var accentColorHex by remember { mutableStateOf(prefs.accentColor) }
 
-            DisposableEffect(Unit) {
+            DisposableEffect(prefs) {
                 val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
                     when (key) {
                         "dark_mode" -> darkModeSetting = prefs.darkMode
                         "accent_color_hex" -> accentColorHex = prefs.accentColor
                     }
                 }
-                val sharedPrefs = applicationContext.getSharedPreferences("secure_attendance_prefs", Context.MODE_PRIVATE)
-                sharedPrefs.registerOnSharedPreferenceChangeListener(listener)
+                prefs.registerChangeListener(listener)
                 onDispose {
-                    sharedPrefs.unregisterOnSharedPreferenceChangeListener(listener)
+                    prefs.unregisterChangeListener(listener)
                 }
             }
 

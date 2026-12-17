@@ -25,7 +25,6 @@ object WidgetThemeHelper {
     fun AttendanceWidgetTheme(
         context: Context,
         darkModeSetting: String?,
-        accentHex: String? = null,
         content: @Composable () -> Unit
     ) {
         // Strict Monochrome Theme (White / Black / Grays) with Red reserved ONLY for Absents

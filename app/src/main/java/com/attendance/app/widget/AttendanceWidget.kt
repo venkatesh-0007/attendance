@@ -1,134 +1,90 @@
 package com.attendance.app.widget
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.glance.*
-import androidx.glance.action.Action
-import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionParametersOf
-import androidx.glance.action.actionStartActivity
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.layout.*
-import androidx.glance.GlanceTheme
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import com.attendance.app.MainActivity
-import com.attendance.app.data.local.SecurePreferences
-import com.attendance.app.data.model.AttendanceResponse
 import com.attendance.app.data.model.AttendanceStatus
-import com.attendance.app.data.model.AttendanceWidgetState
 import com.attendance.app.data.model.OverallAttendanceStatus
-import com.attendance.app.worker.SyncWorker
-import kotlinx.serialization.json.Json
 import java.util.Locale
 
 class AttendanceWidget : GlanceAppWidget() {
 
     override val stateDefinition = PreferencesGlanceStateDefinition
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val widgetPrefs = currentState<Preferences>()
             val isRefreshing = widgetPrefs[isRefreshingKey] ?: false
             val lastUpdatedTime = widgetPrefs[lastUpdatedKey] ?: 0L
-            val securePrefs = remember { SecurePreferences(context) }
-            val selectedStudentId = widgetPrefs[SELECTED_STUDENT_ID_KEY] ?: securePrefs.studentId
-            val json = remember { Json { ignoreUnknownKeys = true } }
-            val cachedJson = selectedStudentId?.let { securePrefs.getAttendanceCache(it) }
+            val overrideStudentId = widgetPrefs[SELECTED_STUDENT_ID_KEY]
 
-            val savedAccountsJson = securePrefs.accountsJson
-            val savedAccount = remember(savedAccountsJson, selectedStudentId) {
-                if (!savedAccountsJson.isNullOrBlank() && selectedStudentId != null) {
-                    try {
-                        val list = json.decodeFromString<List<com.attendance.app.data.model.UserAccount>>(savedAccountsJson)
-                        list.find { it.studentId == selectedStudentId }
-                    } catch (_: Exception) { null }
-                } else null
+            val loaded = remember(overrideStudentId, lastUpdatedTime) {
+                WidgetDataLoader.load(context, overrideStudentId)
             }
-
-            val displayName = savedAccount?.displayName
-
-            val response: AttendanceResponse? = remember(cachedJson) {
-                cachedJson?.let {
-                    try {
-                        json.decodeFromString<AttendanceResponse>(it)
-                    } catch (e: Exception) {
-                        null
-                    }
-                }
-            }
-
-            val studentLastUpdated = selectedStudentId?.let { securePrefs.getLastUpdated(it) } ?: securePrefs.lastUpdated
-
-            val widgetState: AttendanceWidgetState? = remember(response, studentLastUpdated, displayName, lastUpdatedTime) {
-                response?.toWidgetState(
-                    targetThreshold = securePrefs.notificationThreshold.toDouble(),
-                    lastUpdatedMillis = studentLastUpdated,
-                    customName = displayName
-                )
-            }
-
-            val darkMode = securePrefs.darkMode
-            val isDark = WidgetThemeHelper.isDarkTheme(context, darkMode)
 
             WidgetThemeHelper.AttendanceWidgetTheme(
                 context = context,
-                darkModeSetting = darkMode
+                darkModeSetting = loaded.darkModeSetting
             ) {
-                SmallWidgetContent(widgetState, isRefreshing, isDark, securePrefs, selectedStudentId)
+                SmallWidgetContent(loaded, isRefreshing)
             }
         }
     }
 
     @Composable
     private fun SmallWidgetContent(
-        state: AttendanceWidgetState?,
-        isRefreshing: Boolean,
-        isDark: Boolean,
-        securePrefs: SecurePreferences,
-        studentId: String?
+        loaded: WidgetLoadedData,
+        isRefreshing: Boolean
     ) {
-        val surfaceBg = if (isDark) Color(0xFF09090B) else Color(0xFFFFFFFF)
-        val cardBg = if (isDark) Color(0xFF18181B) else Color(0xFFF4F4F5)
-        val onSurfaceColor = if (isDark) Color(0xFFFAFAFA) else Color(0xFF09090B)
-        val onSurfaceVariantColor = if (isDark) Color(0xFFA1A1AA) else Color(0xFF71717A)
+        val state = loaded.state
+        val studentId = loaded.selectedStudentId
+        val palette = WidgetColors.of(loaded.isDark)
 
-        val rootModifier = GlanceModifier
-            .fillMaxSize()
-            .appWidgetBackground()
-            .background(ColorProvider(surfaceBg))
-            .cornerRadius(20.dp)
-            .padding(12.dp)
+        val size = LocalSize.current
+        val isCompact = size.width < 165.dp || size.height < 155.dp
+        val outerPadding = if (isCompact) 10.dp else 12.dp
 
         Column(
-            modifier = rootModifier,
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .appWidgetBackground()
+                .background(ColorProvider(palette.surfaceBg))
+                .cornerRadius(20.dp)
+                .padding(outerPadding),
             verticalAlignment = Alignment.Top,
             horizontalAlignment = Alignment.Start
         ) {
@@ -137,26 +93,18 @@ class AttendanceWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (isRefreshing) "Refreshing..." else "Tap to login",
-                        style = TextStyle(
-                            fontSize = 12.sp,
-                            color = ColorProvider(onSurfaceVariantColor),
-                            textAlign = TextAlign.Center
-                        ),
-                        modifier = GlanceModifier.clickable(createTargetAction("DASHBOARD", studentId))
+                    WidgetEmptyRow(
+                        isRefreshing = isRefreshing,
+                        palette = palette,
+                        studentId = studentId
                     )
                 }
             } else {
                 val isCritical = state.attendanceStatus == OverallAttendanceStatus.CRITICAL
-                val statusColor = if (isCritical) (if (isDark) Color(0xFFEF4444) else Color(0xFFDC2626)) else onSurfaceColor
-                val statusBgColor = if (isCritical) (if (isDark) Color(0xFF450A0A) else Color(0xFFFEF2F2)) else (if (isDark) Color(0xFF064E3B) else Color(0xFFD1FAE5))
-                val statusBadgeTextColor = if (isCritical) (if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)) else (if (isDark) Color(0xFF34D399) else Color(0xFF059669))
+                val statusColor = if (isCritical) palette.criticalAccent else palette.onSurface
+                val headerTitle = state.studentName.takeIf { it.isNotBlank() } ?: "Attendance"
 
-                // 1. TOP SECTION: Student Name, Timestamp, Percentage & Refresh Row
-                val headerTitle = if (state.studentName.isNotBlank()) state.studentName else "Attendance"
-
-                // Top Line: Student Name (Left) | Last Updated + Refresh (Right)
+                // 1. TOP HEADER: Name + Last Sync + Refresh
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -164,210 +112,208 @@ class AttendanceWidget : GlanceAppWidget() {
                     Text(
                         text = headerTitle,
                         style = TextStyle(
-                            fontSize = 13.sp,
+                            fontSize = if (isCompact) 12.sp else 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = ColorProvider(onSurfaceColor)
+                            color = ColorProvider(palette.onSurface)
                         ),
                         maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight().clickable(createTargetAction("DASHBOARD", studentId))
+                        modifier = GlanceModifier
+                            .defaultWeight()
+                            .clickable(WidgetActions.openScreen("DASHBOARD", studentId))
                     )
 
-                    if (state.lastUpdated.isNotEmpty()) {
+                    if (!isCompact && state.lastUpdated.isNotEmpty()) {
                         Text(
                             text = state.lastUpdated,
                             style = TextStyle(
                                 fontSize = 9.sp,
-                                color = ColorProvider(onSurfaceVariantColor)
+                                color = ColorProvider(palette.onSurfaceVariant)
                             )
                         )
-                        Spacer(modifier = GlanceModifier.width(6.dp))
+                        Spacer(modifier = GlanceModifier.width(4.dp))
                     }
 
-                    // Refresh Button
-                    Box(
-                        modifier = GlanceModifier
-                            .size(24.dp)
-                            .clickable(actionRunCallback<AttendanceRefreshCallback>()),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                color = ColorProvider(onSurfaceColor),
-                                modifier = GlanceModifier.size(14.dp)
-                            )
-                        } else {
-                            Text(
-                                text = "↻",
-                                style = TextStyle(
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ColorProvider(onSurfaceVariantColor),
-                                    textAlign = TextAlign.Center
-                                )
-                            )
-                        }
-                    }
+                    WidgetRefreshButton(
+                        isRefreshing = isRefreshing,
+                        palette = palette,
+                        buttonSize = 22.dp,
+                        spinnerSize = 12.dp,
+                        iconSize = 14.sp
+                    )
                 }
 
-                Spacer(modifier = GlanceModifier.height(2.dp))
+                Spacer(modifier = GlanceModifier.height(if (isCompact) 1.dp else 2.dp))
 
-                // Second Line: Percentage + Status Badge
+                // Percentage + Status Badge
                 Row(
-                    modifier = GlanceModifier.fillMaxWidth().clickable(createTargetAction("DASHBOARD", studentId)),
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .clickable(WidgetActions.openScreen("DASHBOARD", studentId)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = String.format(Locale.getDefault(), "%.1f%%", state.attendancePercentage),
                         style = TextStyle(
-                            fontSize = 26.sp,
+                            fontSize = if (isCompact) 22.sp else 25.sp,
                             fontWeight = FontWeight.Bold,
                             color = ColorProvider(statusColor)
-                        )
+                        ),
+                        maxLines = 1
                     )
 
-                    Spacer(modifier = GlanceModifier.width(8.dp))
+                    Spacer(modifier = GlanceModifier.width(6.dp))
 
-                    Box(
-                        modifier = GlanceModifier
-                            .background(ColorProvider(statusBgColor))
-                            .cornerRadius(6.dp)
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isCritical) "CRITICAL" else "SAFE",
-                            style = TextStyle(
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorProvider(statusBadgeTextColor)
-                            )
-                        )
-                    }
+                    WidgetStatusBadge(
+                        status = state.attendanceStatus,
+                        palette = palette,
+                        fontSize = 8.5.sp,
+                        horizontalPadding = 6.dp,
+                        verticalPadding = 2.dp
+                    )
                 }
 
                 Spacer(modifier = GlanceModifier.defaultWeight())
 
-                // 2. MIDDLE SECTION: Highlighted Prediction Card
+                // 2. MIDDLE SECTION: Skip / Attend Prediction Card
                 val isCanSkip = !isCritical && state.periodsCanSkip > 0
-                val skipBg = if (isCanSkip) {
-                    cardBg
-                } else {
-                    if (isDark) Color(0xFF450A0A) else Color(0xFFFEF2F2)
-                }
-                val skipTextColor = if (isCanSkip) onSurfaceColor else (if (isDark) Color(0xFFEF4444) else Color(0xFFDC2626))
-                val skipSubTextColor = if (isCanSkip) onSurfaceVariantColor else (if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C))
+                val skipBg = if (isCanSkip) palette.cardBg else palette.criticalBg
+                val skipTextColor = if (isCanSkip) palette.onSurface else palette.criticalAccent
+                val skipSubColor = if (isCanSkip) palette.onSurfaceVariant else palette.criticalAccent
+                val badgeBg = if (isCanSkip) palette.safeBg else palette.criticalBg
+                val badgeFg = if (isCanSkip) palette.safeAccent else palette.criticalAccent
 
                 val mainNumberStr = if (isCanSkip) "${state.periodsCanSkip}" else "${state.periodsNeedToAttend}"
-                val titleStr = if (isCanSkip) "Periods Can Skip" else "Need Attend"
-                val subtitleStr = if (isCanSkip) "Safe to miss without drop" else "Required for target margin"
+                val titleStr = if (isCanSkip) "Can Skip" else "Need Attend"
+                val subtitleStr = if (isCanSkip) "Safe without drop" else "For target margin"
 
                 Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
                         .background(ColorProvider(skipBg))
-                        .cornerRadius(14.dp)
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
-                        .clickable(createTargetAction("PREDICTION", studentId)),
+                        .cornerRadius(12.dp)
+                        .padding(horizontal = if (isCompact) 8.dp else 10.dp, vertical = if (isCompact) 6.dp else 8.dp)
+                        .clickable(WidgetActions.openScreen("PREDICTION", studentId)),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = GlanceModifier.fillMaxWidth()
                     ) {
-                        val badgeBg = if (isCanSkip) (if (isDark) Color(0xFF064E3B) else Color(0xFFD1FAE5)) else (if (isDark) Color(0xFF7F1D1D) else Color(0xFFFEE2E2))
-                        val badgeTextClr = if (isCanSkip) (if (isDark) Color(0xFF34D399) else Color(0xFF059669)) else (if (isDark) Color(0xFFF87171) else Color(0xFFDC2626))
-
                         Box(
                             modifier = GlanceModifier
                                 .background(ColorProvider(badgeBg))
                                 .cornerRadius(8.dp)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = mainNumberStr,
                                 style = TextStyle(
-                                    fontSize = 18.sp,
+                                    fontSize = if (isCompact) 15.sp else 17.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = ColorProvider(badgeTextClr)
+                                    color = ColorProvider(badgeFg)
                                 )
                             )
                         }
 
-                        Spacer(modifier = GlanceModifier.width(10.dp))
+                        Spacer(modifier = GlanceModifier.width(8.dp))
 
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
                                 text = titleStr,
                                 style = TextStyle(
-                                    fontSize = 11.sp,
+                                    fontSize = if (isCompact) 10.5.sp else 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ColorProvider(skipTextColor)
-                                )
+                                ),
+                                maxLines = 1
                             )
-                            Spacer(modifier = GlanceModifier.height(1.dp))
                             Text(
                                 text = subtitleStr,
                                 style = TextStyle(
-                                    fontSize = 9.sp,
-                                    color = ColorProvider(skipSubTextColor)
-                                )
+                                    fontSize = 8.5.sp,
+                                    color = ColorProvider(skipSubColor)
+                                ),
+                                maxLines = 1
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.height(if (isCompact) 6.dp else 8.dp))
 
-                // 3. BOTTOM SECTION: Today's Attendance Card (Fixed 7-Slot Grid)
+                // 3. BOTTOM SECTION: Today's Attendance Card (Adaptive Period Chips)
                 Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
-                        .background(ColorProvider(cardBg))
-                        .cornerRadius(14.dp)
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
-                        .clickable(createTargetAction("TODAYS_REGISTER", studentId))
+                        .background(ColorProvider(palette.cardBg))
+                        .cornerRadius(12.dp)
+                        .padding(horizontal = if (isCompact) 8.dp else 10.dp, vertical = if (isCompact) 6.dp else 8.dp)
+                        .clickable(WidgetActions.openScreen("TODAYS_REGISTER", studentId))
                 ) {
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
-                        Text(
-                            text = "Today's Attendance",
-                            style = TextStyle(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorProvider(onSurfaceVariantColor)
-                            )
-                        )
-                        Spacer(modifier = GlanceModifier.height(5.dp))
-
                         val rawTimeline = state.todayAttendanceTimeline
+                        val presentsToday = rawTimeline.count { it == AttendanceStatus.PRESENT }
+                        val absentsToday = rawTimeline.count { it == AttendanceStatus.ABSENT }
+
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Today",
+                                style = TextStyle(
+                                    fontSize = 9.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ColorProvider(palette.onSurfaceVariant)
+                                ),
+                                modifier = GlanceModifier.defaultWeight()
+                            )
+                            if (rawTimeline.isNotEmpty()) {
+                                Text(
+                                    text = "${presentsToday}P · ${absentsToday}A",
+                                    style = TextStyle(
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ColorProvider(if (absentsToday > 0) palette.criticalAccent else palette.safeAccent)
+                                    )
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = GlanceModifier.height(4.dp))
+
                         if (rawTimeline.isEmpty()) {
                             Text(
                                 text = "No classes today",
                                 style = TextStyle(
-                                    fontSize = 10.sp,
-                                    color = ColorProvider(onSurfaceVariantColor)
-                                )
+                                    fontSize = 9.5.sp,
+                                    color = ColorProvider(palette.onSurfaceVariant)
+                                ),
+                                maxLines = 1
                             )
                         } else {
-                            val fixedCount = maxOf(7, rawTimeline.size)
-                            val fixedTimeline = List(fixedCount) { i ->
-                                if (i < rawTimeline.size) rawTimeline[i] else AttendanceStatus.UPCOMING
-                            }
+                            val slotCount = maxOf(7, rawTimeline.size)
+                            val chipSize = if (isCompact || slotCount >= 8) 14.dp else 17.dp
+                            val chipCorner = if (isCompact || slotCount >= 8) 5.dp else 7.dp
+                            val chipFont = if (isCompact || slotCount >= 8) 8.sp else 9.sp
 
                             Row(
                                 modifier = GlanceModifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                fixedTimeline.forEach { status ->
+                                for (index in 0 until slotCount) {
+                                    val status = if (index < rawTimeline.size) rawTimeline[index] else AttendanceStatus.UPCOMING
                                     Box(
                                         modifier = GlanceModifier.defaultWeight(),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        CompactChip(
+                                        WidgetPeriodChip(
                                             status = status,
-                                            isDark = isDark,
-                                            chipSizeDp = 18,
-                                            fontSize = 9.sp
+                                            palette = palette,
+                                            chipSize = chipSize,
+                                            cornerRadius = chipCorner,
+                                            fontSize = chipFont
                                         )
                                     }
                                 }
@@ -379,96 +325,24 @@ class AttendanceWidget : GlanceAppWidget() {
         }
     }
 
-    @Composable
-    private fun CompactChip(
-        status: AttendanceStatus,
-        isDark: Boolean,
-        chipSizeDp: Int = 16,
-        fontSize: androidx.compose.ui.unit.TextUnit = 9.sp
-    ) {
-        val (bg, textColor, symbol) = when (status) {
-            AttendanceStatus.PRESENT -> Triple(
-                if (isDark) Color(0xFF064E3B) else Color(0xFFD1FAE5),
-                if (isDark) Color(0xFF34D399) else Color(0xFF059669),
-                "P"
-            )
-            AttendanceStatus.ABSENT -> Triple(
-                if (isDark) Color(0xFF450A0A) else Color(0xFFFEF2F2),
-                if (isDark) Color(0xFFF87171) else Color(0xFFDC2626),
-                "A"
-            )
-            AttendanceStatus.HOLIDAY -> Triple(
-                if (isDark) Color(0xFF1E3A8A) else Color(0xFFDBEAFE),
-                if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB),
-                "H"
-            )
-            AttendanceStatus.LEAVE -> Triple(
-                if (isDark) Color(0xFF451A03) else Color(0xFFFFEDD5),
-                if (isDark) Color(0xFFFB923C) else Color(0xFFEA580C),
-                "L"
-            )
-            AttendanceStatus.UPCOMING -> Triple(
-                if (isDark) Color(0xFF18181B) else Color(0xFFF4F4F5),
-                if (isDark) Color(0xFFA1A1AA) else Color(0xFF71717A),
-                "-"
-            )
-        }
-
-        Box(
-            modifier = GlanceModifier
-                .size(chipSizeDp.dp)
-                .background(ColorProvider(bg))
-                .cornerRadius(9.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = symbol,
-                style = TextStyle(
-                    fontSize = fontSize,
-                    fontWeight = FontWeight.Bold,
-                    color = ColorProvider(textColor),
-                    textAlign = TextAlign.Center
-                )
-            )
-        }
-    }
-
-    private fun createTargetAction(targetScreen: String, studentId: String? = null): Action {
-        val params = mutableListOf<ActionParameters.Pair<*>>(
-            targetScreenKey to targetScreen
-        )
-        if (!studentId.isNullOrBlank()) {
-            params.add(studentIdKey to studentId)
-        }
-        return actionStartActivity<MainActivity>(
-            actionParametersOf(*params.toTypedArray())
-        )
-    }
-
     companion object {
         val isRefreshingKey = booleanPreferencesKey("is_refreshing")
         val lastUpdatedKey = longPreferencesKey("widget_last_updated_time")
-        val targetScreenKey = ActionParameters.Key<String>("target_screen")
-        val studentIdKey = ActionParameters.Key<String>("selected_student_id")
 
         suspend fun updateAll(context: Context) {
             val manager = GlanceAppWidgetManager(context)
             val ids = manager.getGlanceIds(AttendanceWidget::class.java)
+            if (ids.isEmpty()) return
+            val now = System.currentTimeMillis()
             ids.forEach { id ->
                 updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { prefs ->
                     prefs.toMutablePreferences().apply {
                         this[isRefreshingKey] = false
-                        this[lastUpdatedKey] = System.currentTimeMillis()
+                        this[lastUpdatedKey] = now
                     }
                 }
                 AttendanceWidget().update(context, id)
             }
         }
-    }
-}
-
-class AttendanceRefreshCallback : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        WidgetRefreshHelper.triggerRefresh(context)
     }
 }
