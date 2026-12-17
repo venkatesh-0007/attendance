@@ -1,10 +1,5 @@
 package com.attendance.app.ui.settings
 
-import android.content.Context
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,22 +15,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.attendance.app.data.model.UserAccount
-import com.attendance.app.theme.*
+import com.attendance.app.theme.AppAccentColor
+import com.attendance.app.theme.AppAccentPresets
+import com.attendance.app.theme.LocalAppPalette
+import com.attendance.app.theme.accentContentColor
 import com.attendance.app.ui.dashboard.components.LiquidGlassCard
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,8 +42,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val attendanceState by viewModel.attendanceStateFlow.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val lastUpdated by viewModel.lastUpdated.collectAsState()
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
     var editingAccountForName by remember { mutableStateOf<UserAccount?>(null) }
 
     editingAccountForName?.let { accountToEdit ->
@@ -70,9 +63,10 @@ fun SettingsScreen(
                 title = {
                     Text(
                         "Settings & Preferences",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
+                        color = palette.textPrimary
                     )
                 },
                 navigationIcon = {
@@ -80,12 +74,12 @@ fun SettingsScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = palette.textPrimary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SpaceNavyDeep.copy(alpha = 0.85f)
+                    containerColor = palette.bgDeep
                 )
             )
         },
@@ -94,15 +88,7 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            SpaceNavyDeep,
-                            SpaceNavyDark,
-                            SpaceNavyMid
-                        )
-                    )
-                )
+                .background(Brush.verticalGradient(palette.bgGradient))
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -123,7 +109,7 @@ fun SettingsScreen(
                     LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         borderBrush = Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = 0.25f), accent.copy(alpha = 0.25f), Color.White.copy(alpha = 0.05f))
+                            listOf(palette.borderTop, accent.copy(alpha = 0.3f), palette.borderBottom)
                         ),
                         contentPadding = PaddingValues(18.dp)
                     ) {
@@ -135,36 +121,31 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(accent.copy(alpha = 0.85f), accent)
-                                        )
-                                    )
-                                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
-                                    .shadow(elevation = 6.dp, shape = CircleShape, spotColor = accent),
+                                    .background(accent)
+                                    .border(1.dp, palette.pillBorder, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = firstLetter,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Black,
-                                    color = Color.White
+                                    color = palette.onAccent
                                 )
                             }
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = studentName,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    fontSize = 17.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = palette.textPrimary
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(Color.White.copy(alpha = 0.08f))
-                                        .border(0.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                                        .background(palette.pillBg)
+                                        .border(0.5.dp, palette.pillBorder, RoundedCornerShape(6.dp))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
@@ -172,7 +153,7 @@ fun SettingsScreen(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         fontFamily = FontFamily.Monospace,
-                                        color = Color.White.copy(alpha = 0.8f)
+                                        color = palette.textSecondary
                                     )
                                 }
                             }
@@ -191,29 +172,68 @@ fun SettingsScreen(
                     }
                 }
 
-                // 2. ACCENT COLOR CUSTOMIZATION (Prominently featured!)
+                // 2. MONOCHROME THEME & CUSTOM ACCENT COLOR
                 item {
-                    SectionHeader("App Accent Theme")
+                    SectionHeader("Appearance & Accent")
                     LiquidGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(16.dp)
                     ) {
                         Text(
-                            text = "Choose Your Accent Color",
-                            fontSize = 14.sp,
+                            text = "Monochrome Surface",
+                            fontSize = 14.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = palette.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val themeModes = listOf("SYSTEM" to "System", "DARK" to "Dark", "LIGHT" to "Light")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            themeModes.forEach { (modeKey, label) ->
+                                val isSelected = viewModel.darkMode == modeKey
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (isSelected) accent else palette.pillBg)
+                                        .border(
+                                            0.75.dp,
+                                            if (isSelected) accent else palette.pillBorder,
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { viewModel.updateDarkMode(modeKey, context) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) palette.onAccent else palette.textSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                            text = "Custom Accent Color",
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.textPrimary
                         )
                         Text(
-                            text = "Dynamically customizes cards, glowing indicators, buttons and highlights",
+                            text = "Customizes buttons, progress bars, indicators, and active highlights across monochrome surfaces",
                             fontSize = 11.5.sp,
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = palette.textSecondary,
                             modifier = Modifier.padding(top = 2.dp, bottom = 12.dp)
                         )
 
-                        // Flow / Grid of Preset Color Tiles
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Row 1
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -229,7 +249,6 @@ fun SettingsScreen(
                                 }
                             }
 
-                            // Row 2
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -259,10 +278,10 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isCurrent) accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f))
+                                        .background(if (isCurrent) accent.copy(alpha = 0.12f) else palette.pillBg)
                                         .border(
                                             0.75.dp,
-                                            if (isCurrent) accent.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f),
+                                            if (isCurrent) accent.copy(alpha = 0.4f) else palette.hairlineBorder,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable { viewModel.switchAccount(account.studentId, context) }
@@ -272,21 +291,21 @@ fun SettingsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = account.displayName,
-                                            fontSize = 14.sp,
+                                            fontSize = 14.5.sp,
                                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                            color = Color.White
+                                            color = palette.textPrimary
                                         )
                                         Text(
                                             text = account.studentId,
                                             fontSize = 11.sp,
                                             fontFamily = FontFamily.Monospace,
-                                            color = Color.White.copy(alpha = 0.6f)
+                                            color = palette.textSecondary
                                         )
                                     }
 
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton(onClick = { editingAccountForName = account }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Edit Name", tint = Color.White.copy(alpha = 0.65f), modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit Name", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                                         }
                                         if (isCurrent) {
                                             Box(
@@ -296,11 +315,11 @@ fun SettingsScreen(
                                                     .background(accent),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(Icons.Default.Check, contentDescription = "Active", tint = Color.White, modifier = Modifier.size(14.dp))
+                                                Icon(Icons.Default.Check, contentDescription = "Active", tint = palette.onAccent, modifier = Modifier.size(14.dp))
                                             }
                                         } else {
                                             IconButton(onClick = { viewModel.removeAccount(account.studentId, context) }) {
-                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove", tint = MacCritical, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Default.DeleteOutline, contentDescription = "Remove", tint = palette.critical, modifier = Modifier.size(18.dp))
                                             }
                                         }
                                     }
@@ -312,16 +331,16 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.06f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.pillBg)
+                                    .border(1.dp, palette.pillBorder, RoundedCornerShape(12.dp))
                                     .clickable { onAddAccount() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Default.PersonAdd, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                                    Text("+ Add Another Student", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                    Text("+ Add Another Student", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
                                 }
                             }
                         }
@@ -337,11 +356,11 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Target Threshold", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Target Threshold", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(accent.copy(alpha = 0.16f))
+                                    .background(accent.copy(alpha = 0.14f))
                                     .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
@@ -357,14 +376,14 @@ fun SettingsScreen(
                             colors = SliderDefaults.colors(
                                 thumbColor = accent,
                                 activeTrackColor = accent,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.12f)
+                                inactiveTrackColor = palette.pillBorder
                             ),
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
                         Text(
                             text = "Used to compute Safe to Skip periods and highlight target alerts across the app.",
                             fontSize = 11.5.sp,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -379,18 +398,21 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Active Hours Sync Only", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                Text("Only fetch in background during college hours", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.5f))
+                                Text("Active Hours Sync Only", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                                Text("Only fetch in background during college hours", fontSize = 11.5.sp, color = palette.textSecondary)
                             }
                             Switch(
                                 checked = viewModel.autoSyncActiveHoursOnly,
                                 onCheckedChange = { viewModel.updateAutoSyncActiveHoursOnly(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = accent, checkedTrackColor = accent.copy(alpha = 0.35f))
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = palette.onAccent,
+                                    checkedTrackColor = accent
+                                )
                             )
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text("Sync Frequency", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.85f))
+                        Text("Sync Frequency", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
                         Spacer(modifier = Modifier.height(6.dp))
 
                         val intervals = listOf(30 to "30m", 60 to "1h", 120 to "2h", 180 to "3h", 360 to "6h")
@@ -405,8 +427,8 @@ fun SettingsScreen(
                                         .weight(1f)
                                         .height(34.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) accent else Color.White.copy(alpha = 0.06f))
-                                        .border(0.75.dp, if (isSelected) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                                        .background(if (isSelected) accent else palette.pillBg)
+                                        .border(0.75.dp, if (isSelected) accent else palette.pillBorder, RoundedCornerShape(8.dp))
                                         .clickable { viewModel.updateRefreshInterval(mins, context) },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -414,7 +436,7 @@ fun SettingsScreen(
                                         text = label,
                                         fontSize = 12.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.7f)
+                                        color = if (isSelected) palette.onAccent else palette.textSecondary
                                     )
                                 }
                             }
@@ -431,12 +453,12 @@ fun SettingsScreen(
                                 .weight(1f)
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                                .background(palette.surface)
+                                .border(1.dp, palette.pillBorder, RoundedCornerShape(12.dp))
                                 .clickable { viewModel.clearCache() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Clear Cache", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            Text("Clear Cache", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
                         }
 
                         Box(
@@ -444,12 +466,12 @@ fun SettingsScreen(
                                 .weight(1f)
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MacCritical.copy(alpha = 0.16f))
-                                .border(1.dp, MacCritical.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                                .background(palette.critical.copy(alpha = 0.14f))
+                                .border(1.dp, palette.critical.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                                 .clickable { viewModel.logout(); onLogout() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("Log Out All", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MacCritical)
+                            Text("Log Out All", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.critical)
                         }
                     }
                 }
@@ -460,11 +482,12 @@ fun SettingsScreen(
 
 @Composable
 private fun SectionHeader(title: String) {
+    val palette = LocalAppPalette.current
     Text(
         text = title.uppercase(),
         fontSize = 11.sp,
         fontWeight = FontWeight.Black,
-        color = Color.White.copy(alpha = 0.5f),
+        color = palette.textMuted,
         letterSpacing = 0.8.sp,
         modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 2.dp)
     )
@@ -477,14 +500,17 @@ private fun AccentPresetChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppPalette.current
+    val chipAccent = if (!palette.isDark && preset.hex == "#E4E4E7") Color(0xFF18181B) else preset.color
+
     Box(
         modifier = modifier
-            .height(58.dp)
+            .height(60.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) preset.color.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f))
+            .background(if (isSelected) chipAccent.copy(alpha = 0.16f) else palette.pillBg)
             .border(
                 if (isSelected) 1.5.dp else 0.5.dp,
-                if (isSelected) preset.color else Color.White.copy(alpha = 0.1f),
+                if (isSelected) chipAccent else palette.hairlineBorder,
                 RoundedCornerShape(12.dp)
             )
             .clickable { onClick() }
@@ -499,20 +525,15 @@ private fun AccentPresetChip(
                 modifier = Modifier
                     .size(18.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(preset.gradientStart, preset.gradientEnd)
-                        )
-                    )
-                    .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape)
-                    .shadow(elevation = if (isSelected) 4.dp else 0.dp, shape = CircleShape, spotColor = preset.glowColor),
+                    .background(chipAccent)
+                    .border(1.dp, palette.pillBorder, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = accentContentColor(chipAccent),
                         modifier = Modifier.size(11.dp)
                     )
                 }
@@ -522,7 +543,7 @@ private fun AccentPresetChip(
                 text = preset.name.split(" ").last(),
                 fontSize = 10.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else Color.White.copy(alpha = 0.65f),
+                color = if (isSelected) palette.textPrimary else palette.textSecondary,
                 maxLines = 1
             )
         }
@@ -536,21 +557,22 @@ fun EditAccountNameDialog(
     onConfirm: (String) -> Unit
 ) {
     var customName by remember { mutableStateOf(account.customName ?: "") }
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SpaceNavyDark,
-        shape = RoundedCornerShape(20.dp),
+        containerColor = palette.surface,
+        shape = RoundedCornerShape(22.dp),
         title = {
-            Text("Edit Account Name", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            Text("Edit Account Name", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = palette.textPrimary)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     "Set a custom display nickname for student ID ${account.studentId}.",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.6f)
+                    color = palette.textSecondary
                 )
                 OutlinedTextField(
                     value = customName,
@@ -560,9 +582,9 @@ fun EditAccountNameDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = accent,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        unfocusedBorderColor = palette.pillBorder,
+                        focusedTextColor = palette.textPrimary,
+                        unfocusedTextColor = palette.textPrimary
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -575,7 +597,7 @@ fun EditAccountNameDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = Color.White.copy(alpha = 0.65f))
+                Text("Cancel", color = palette.textSecondary)
             }
         }
     )

@@ -9,13 +9,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -26,28 +27,25 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.attendance.app.data.model.SimulationResult
 import com.attendance.app.data.model.SubjectSummary
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
 fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
+    val palette = LocalAppPalette.current
     val percentage = subject.percentageDouble
     val isSafe = percentage >= threshold.toDouble()
-    val statusColor = if (isSafe) MacSafe else MacCritical
-    val statusGlow = if (isSafe) MacSafeGlow else MacCriticalGlow
-    val progressGradient = if (isSafe) {
-        Brush.horizontalGradient(listOf(MacSafeGradientStart, MacSafeGradientEnd))
-    } else {
-        Brush.horizontalGradient(listOf(MacCriticalGradientStart, MacCriticalGradientEnd))
-    }
+    val statusColor = if (isSafe) palette.positive else palette.critical
+    val progressGradient = Brush.horizontalGradient(
+        listOf(statusColor.copy(alpha = 0.8f), statusColor)
+    )
 
     val targetProgress = (percentage / 100f).coerceIn(0.0, 1.0).toFloat()
     val animatedProgress by animateFloatAsState(
@@ -63,6 +61,7 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
         animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
         label = "SubjectCardPress"
     )
+    val shadowAlpha = if (palette.isDark) 0.4f else 0.07f
 
     Box(
         modifier = Modifier
@@ -72,27 +71,23 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
                 scaleY = pressScale
             }
             .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(18.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = 0.45f)
+                elevation = if (palette.isDark) 6.dp else 3.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                spotColor = Color.Black.copy(alpha = shadowAlpha)
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(GlassCardBg)
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.surface)
             .border(
                 1.dp,
                 Brush.linearGradient(
-                    listOf(
-                        GlassCardBorderTop,
-                        GlassCardBorderMid,
-                        GlassCardBorderBottom
-                    )
+                    listOf(palette.borderTop, palette.borderMid, palette.borderBottom)
                 ),
-                RoundedCornerShape(18.dp)
+                RoundedCornerShape(20.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = Color.White.copy(alpha = 0.15f)),
+                indication = ripple(color = palette.textPrimary.copy(alpha = 0.14f)),
                 onClick = onClick
             )
             .padding(16.dp)
@@ -108,44 +103,40 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = subject.subjectName,
-                        fontSize = 15.sp,
+                        fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = palette.textPrimary
                     )
                 }
-                // Glowing percentage
                 Text(
                     text = subject.percentage,
-                    fontSize = 18.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Black,
-                    color = statusColor,
+                    letterSpacing = (-0.3).sp,
+                    color = if (isSafe) palette.textPrimary else palette.critical,
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
 
-            // Liquid progress bar
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(7.dp)
             ) {
                 val totalWidth = maxWidth
-                // Track
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(3.dp))
+                        .clip(RoundedCornerShape(3.5.dp))
+                        .background(palette.pillBg)
+                        .border(0.5.dp, palette.hairlineBorder, RoundedCornerShape(3.5.dp))
                 )
-                // Fill
                 Box(
                     modifier = Modifier
                         .width(totalWidth * animatedProgress)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(3.5.dp))
                         .background(progressGradient)
-                        .shadow(elevation = 2.dp, shape = RoundedCornerShape(3.dp), spotColor = statusGlow)
                 )
             }
 
@@ -154,28 +145,25 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Attended / Held count in monospaced capsule
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
+                        .background(palette.pillBg)
+                        .border(0.5.dp, palette.pillBorder, RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "Attended: ${subject.attended} / ${subject.held}",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace,
-                        color = Color.White.copy(alpha = 0.75f)
+                        color = palette.textSecondary
                     )
                 }
 
-                // Frosted Status Capsule
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(statusColor.copy(alpha = 0.15f))
+                        .background(statusColor.copy(alpha = 0.14f))
                         .border(0.5.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
@@ -198,33 +186,33 @@ fun AttendanceSimulatorCard(
     onAddLeaveClick: () -> Unit,
     onRemoveDate: (Long) -> Unit,
     onResetClick: () -> Unit,
+    threshold: Double = 75.0,
     modifier: Modifier = Modifier
 ) {
-    val isSafe = simResult.simulatedPercentage >= 75.0
+    val palette = LocalAppPalette.current
+    val isSafe = simResult.simulatedPercentage >= threshold
     val dateFormat = remember { SimpleDateFormat("dd MMM", Locale.getDefault()) }
-    val accent = LocalAccentColor.current
+    val accent = palette.accent
+    val statusColor = if (isSafe) palette.positive else palette.critical
+    val shadowAlpha = if (palette.isDark) 0.45f else 0.08f
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 8.dp,
-                shape = RoundedCornerShape(18.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = 0.45f)
+                elevation = if (palette.isDark) 6.dp else 4.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                spotColor = Color.Black.copy(alpha = shadowAlpha)
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(GlassCardBg)
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.surface)
             .border(
                 1.dp,
                 Brush.linearGradient(
-                    listOf(
-                        GlassCardBorderTop,
-                        GlassCardBorderMid,
-                        GlassCardBorderBottom
-                    )
+                    listOf(palette.borderTop, palette.borderMid, palette.borderBottom)
                 ),
-                RoundedCornerShape(18.dp)
+                RoundedCornerShape(20.dp)
             )
             .padding(16.dp)
     ) {
@@ -242,10 +230,10 @@ fun AttendanceSimulatorCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(accent.copy(alpha = 0.16f))
-                            .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(9.dp)),
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -257,9 +245,9 @@ fun AttendanceSimulatorCard(
                     }
                     Text(
                         text = "Leave & Bunk Simulator",
-                        fontSize = 15.sp,
+                        fontSize = 15.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = palette.textPrimary
                     )
                 }
 
@@ -267,8 +255,8 @@ fun AttendanceSimulatorCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MacCritical.copy(alpha = 0.15f))
-                            .border(0.5.dp, MacCritical.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+                            .background(palette.critical.copy(alpha = 0.14f))
+                            .border(0.5.dp, palette.critical.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                             .clickable { onResetClick() }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
@@ -276,28 +264,22 @@ fun AttendanceSimulatorCard(
                             text = "Reset",
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MacCritical
+                            color = palette.critical
                         )
                     }
                 }
             }
 
-            // Stat Cards Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Periods Can Skip / Needed
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSafe) MacSafe.copy(alpha = 0.12f) else MacCritical.copy(alpha = 0.12f))
-                        .border(
-                            0.75.dp,
-                            if (isSafe) MacSafe.copy(alpha = 0.3f) else MacCritical.copy(alpha = 0.3f),
-                            RoundedCornerShape(12.dp)
-                        )
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(statusColor.copy(alpha = 0.12f))
+                        .border(0.75.dp, statusColor.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -306,23 +288,22 @@ fun AttendanceSimulatorCard(
                             text = if (simResult.simulatedCanSkip > 0) "${simResult.simulatedCanSkip} Periods" else "${simResult.simulatedNeedToAttend} Needed",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isSafe) MacSafe else MacCritical
+                            color = statusColor
                         )
                         Text(
                             text = if (simResult.simulatedCanSkip > 0) "Periods Can Skip" else "Classes Required",
                             fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.7f)
+                            color = palette.textSecondary
                         )
                     }
                 }
 
-                // Projected Attendance
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(palette.pillBg)
+                        .border(0.75.dp, palette.pillBorder, RoundedCornerShape(14.dp))
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -331,25 +312,24 @@ fun AttendanceSimulatorCard(
                             text = String.format(Locale.US, "%.1f%%", simResult.simulatedPercentage),
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isSafe) MacSafe else MacCritical
+                            color = statusColor
                         )
                         Text(
                             text = if (simulatedLeaves.isEmpty()) "Current Attendance" else "Projected Attendance",
                             fontSize = 11.sp,
-                            color = Color.White.copy(alpha = 0.7f)
+                            color = palette.textSecondary
                         )
                     }
                 }
             }
 
-            // Planned leaves pills
             if (simulatedLeaves.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "Planned Leaves:",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.8f)
+                        color = palette.textSecondary
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -359,8 +339,8 @@ fun AttendanceSimulatorCard(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.White.copy(alpha = 0.08f))
-                                    .border(0.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                                    .background(palette.pillBg)
+                                    .border(0.5.dp, palette.pillBorder, RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
                                 Row(
@@ -371,12 +351,12 @@ fun AttendanceSimulatorCard(
                                         text = dateFormat.format(Date(millis)),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color.White
+                                        color = palette.textPrimary
                                     )
                                     Icon(
                                         imageVector = Icons.Default.Close,
                                         contentDescription = "Remove date",
-                                        tint = Color.White.copy(alpha = 0.6f),
+                                        tint = palette.textSecondary,
                                         modifier = Modifier
                                             .size(14.dp)
                                             .clickable { onRemoveDate(millis) }
@@ -388,25 +368,12 @@ fun AttendanceSimulatorCard(
                 }
             }
 
-            // Liquid Glass Action Button
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(accent.copy(alpha = 0.85f), accent)
-                        )
-                    )
-                    .border(
-                        0.75.dp,
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.1f))
-                        ),
-                        RoundedCornerShape(12.dp)
-                    )
-                    .shadow(elevation = 4.dp, shape = RoundedCornerShape(12.dp), spotColor = accent.copy(alpha = 0.5f))
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent)
                     .clickable { onAddLeaveClick() },
                 contentAlignment = Alignment.Center
             ) {
@@ -414,12 +381,17 @@ fun AttendanceSimulatorCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
                         text = "Select Future Leave Date",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = palette.onAccent
                     )
                 }
             }

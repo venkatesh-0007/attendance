@@ -37,39 +37,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.attendance.app.data.model.*
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// MARK: - Reusable Liquid Glass Container
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(18.dp),
-    backgroundColor: Color = GlassCardBg,
-    borderBrush: Brush = Brush.linearGradient(
-        listOf(
-            GlassCardBorderTop,
-            GlassCardBorderMid,
-            GlassCardBorderBottom
-        )
-    ),
+    shape: Shape = RoundedCornerShape(22.dp),
+    backgroundColor: Color = LocalAppPalette.current.surface,
+    borderBrush: Brush? = null,
     borderWidth: Dp = 1.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val palette = LocalAppPalette.current
+    val resolvedBorder = borderBrush ?: Brush.linearGradient(
+        listOf(palette.borderTop, palette.borderMid, palette.borderBottom)
+    )
+    val shadowAlpha = if (palette.isDark) 0.45f else 0.08f
+
     Box(
         modifier = modifier
             .shadow(
-                elevation = 8.dp,
+                elevation = if (palette.isDark) 6.dp else 4.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = 0.45f)
+                ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                spotColor = Color.Black.copy(alpha = shadowAlpha)
             )
             .clip(shape)
             .background(backgroundColor)
-            .border(borderWidth, borderBrush, shape)
+            .border(borderWidth, resolvedBorder, shape)
     ) {
         Column(
             modifier = Modifier
@@ -81,133 +80,117 @@ fun LiquidGlassCard(
     }
 }
 
-// MARK: - 1. PRESENT ATTENDANCE (Liquid Glass Tile)
 @Composable
 fun PresentAttendanceGlassCard(
     attendance: AttendanceResponse,
     targetThreshold: Double = 75.0,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalAppPalette.current
     val overallPct = attendance.overallPercentage.toFloat()
     val isSafe = overallPct >= targetThreshold
 
-    // Animated count-up percentage (0f -> overallPct)
     val animatedPct by animateFloatAsState(
         targetValue = overallPct,
-        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
-        label = "MacPercentageAnim"
+        animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
+        label = "ExpressivePercentageAnim"
     )
 
-    val statusColor = if (isSafe) MacSafe else MacCritical
-    val statusGlow = if (isSafe) MacSafeGlow else MacCriticalGlow
-    val progressGradient = if (isSafe) {
-        Brush.horizontalGradient(listOf(MacSafeGradientStart, MacSafeGradientEnd))
-    } else {
-        Brush.horizontalGradient(listOf(MacCriticalGradientStart, MacCriticalGradientEnd))
-    }
+    val statusColor = if (isSafe) palette.positive else palette.critical
+    val progressGradient = Brush.horizontalGradient(
+        listOf(statusColor.copy(alpha = 0.8f), statusColor)
+    )
 
     LiquidGlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         borderBrush = Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.26f),
-                statusColor.copy(alpha = 0.20f),
-                Color.White.copy(alpha = 0.05f)
+                palette.borderTop,
+                statusColor.copy(alpha = 0.28f),
+                palette.borderBottom
             )
         ),
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(16.dp)
     ) {
-        // Top Row: Glowing Percentage + Monospaced Counts Pill (Numbers only: 412/502)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Glowing animated percentage
             Text(
                 text = String.format(Locale.US, "%.1f%%", animatedPct),
-                fontSize = 32.sp,
+                fontSize = 36.sp,
                 fontWeight = FontWeight.Black,
-                color = statusColor,
-                modifier = Modifier.graphicsLayer {
-                    shadowElevation = 6f
-                }
+                letterSpacing = (-1.0).sp,
+                color = if (isSafe) palette.textPrimary else palette.critical
             )
 
-            // Numbers only: attended / held in frosted capsule (No "Classes held", no "Safe Standing")
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.07f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                    .background(palette.pillBg)
+                    .border(0.75.dp, palette.pillBorder, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = "${attendance.attendedCount}/${attendance.heldCount}",
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = palette.textPrimary
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Liquid Progress Track with 75% Target Tick Line
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(14.dp),
+                .height(16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             val totalWidth = maxWidth
 
-            // Frosted background track
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(3.dp))
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(palette.pillBg)
+                    .border(0.5.dp, palette.hairlineBorder, RoundedCornerShape(4.dp))
             )
 
-            // Liquid animated progress bar
             val progressFraction = (animatedPct / 100f).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
                     .fillMaxWidth(progressFraction)
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(4.dp))
                     .background(progressGradient)
-                    .shadow(elevation = 3.dp, shape = RoundedCornerShape(3.dp), spotColor = statusGlow)
             )
 
-            // Target goal tick mark (e.g. 75%)
             val targetFraction = (targetThreshold / 100.0).coerceIn(0.0, 1.0).toFloat()
             val targetOffset = totalWidth * targetFraction - 1.dp
             Box(
                 modifier = Modifier
                     .offset(x = targetOffset)
                     .width(2.dp)
-                    .height(11.dp)
+                    .height(13.dp)
                     .clip(RoundedCornerShape(1.dp))
-                    .background(Color.White.copy(alpha = 0.85f))
-                    .shadow(elevation = 2.dp, shape = RoundedCornerShape(1.dp), spotColor = Color.White)
+                    .background(palette.textPrimary.copy(alpha = 0.85f))
             )
         }
     }
 }
 
-// MARK: - 2. SAFE TO SKIP PERIODS (Liquid Glass Tile)
 @Composable
 fun SafeToSkipGlassCard(
     attendance: AttendanceResponse,
     targetThreshold: Double = 75.0,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalAppPalette.current
     val percentage = attendance.overallPercentage
     val attended = attendance.attendedCount
     val held = attendance.heldCount
@@ -227,21 +210,21 @@ fun SafeToSkipGlassCard(
     } else 0
 
     val isSafe = percentage >= targetThreshold
-    val statusColor = if (isSafe) MacSafe else MacCritical
+    val statusColor = if (isSafe) palette.accent else palette.critical
     val labelText = if (isSafe) "Safe to Skip:" else "Must Attend:"
     val countText = if (isSafe) "$periodsCanSkip Periods" else "$periodsNeedToAttend Periods"
 
     LiquidGlassCard(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         borderBrush = Brush.linearGradient(
             listOf(
-                Color.White.copy(alpha = 0.22f),
+                palette.borderTop,
                 statusColor.copy(alpha = 0.25f),
-                Color.White.copy(alpha = 0.05f)
+                palette.borderBottom
             )
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -252,44 +235,41 @@ fun SafeToSkipGlassCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Squircle glowing icon badge
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(statusColor.copy(alpha = 0.16f))
-                        .border(0.75.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(9.dp)),
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(statusColor.copy(alpha = 0.14f))
+                        .border(0.75.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isSafe) Icons.Default.Shield else Icons.Default.Warning,
                         contentDescription = null,
                         tint = statusColor,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
 
-                // Title label
                 Text(
                     text = labelText,
-                    fontSize = 14.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.95f)
+                    color = palette.textPrimary
                 )
             }
 
-            // Prominently highlighted period count capsule (No "Buffer above 75%" subtitle!)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(statusColor.copy(alpha = 0.16f))
+                    .background(statusColor.copy(alpha = 0.15f))
                     .border(0.75.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.5.dp)
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = countText,
                     fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Black,
+                    fontWeight = FontWeight.ExtraBold,
                     color = statusColor
                 )
             }
@@ -297,13 +277,13 @@ fun SafeToSkipGlassCard(
     }
 }
 
-// MARK: - 3. TODAY'S ATTENDANCE FROM ATTENDANCE GRID (Liquid Glass Tile)
 @Composable
 fun TodayAttendanceGlassCard(
     attendance: AttendanceResponse,
     modifier: Modifier = Modifier,
     onNavigateToGrid: () -> Unit
 ) {
+    val palette = LocalAppPalette.current
     val todayDate = SimpleDateFormat("dd/MM", Locale.US).format(Date())
     val gridData = attendance.getTodayGridAttendance(todayDate)
     val timeline = gridData?.timeline?.takeIf { it.isNotEmpty() } ?: attendance.getTodayAttendanceTimeline(todayDate)
@@ -335,13 +315,12 @@ fun TodayAttendanceGlassCard(
             }
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = Color.White.copy(alpha = 0.15f)),
+                indication = ripple(color = palette.textPrimary.copy(alpha = 0.12f)),
                 onClick = onNavigateToGrid
             ),
-        shape = RoundedCornerShape(18.dp),
-        contentPadding = PaddingValues(14.dp)
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(15.dp)
     ) {
-        // Header Row: TODAY'S ATTENDANCE (dd/MM) + 7P • 0A Pill
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -355,15 +334,14 @@ fun TodayAttendanceGlassCard(
                     text = "TODAY'S ATTENDANCE",
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White.copy(alpha = 0.65f),
-                    letterSpacing = 0.5.sp
+                    color = palette.textSecondary,
+                    letterSpacing = 0.6.sp
                 )
                 Text(
                     text = "(${gridData?.dateHeader ?: todayDate})",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace,
-                    color = Color.White.copy(alpha = 0.45f)
+                    color = palette.textMuted
                 )
             }
 
@@ -373,33 +351,33 @@ fun TodayAttendanceGlassCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.5.dp)
+                        .background(palette.pillBg)
+                        .border(0.5.dp, palette.pillBorder, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 7.dp, vertical = 2.5.dp)
                 ) {
                     Text(
                         text = "${presentCount}P",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (presentCount > 0) MacSafe else Color.White.copy(alpha = 0.4f)
+                        color = if (presentCount > 0) palette.positive else palette.textMuted
                     )
                     Text(
                         text = "•",
                         fontSize = 10.sp,
-                        color = Color.White.copy(alpha = 0.35f)
+                        color = palette.textMuted
                     )
                     Text(
                         text = "${absentCount}A",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Black,
-                        color = if (absentCount > 0) MacCritical else Color.White.copy(alpha = 0.4f)
+                        color = if (absentCount > 0) palette.critical else palette.textMuted
                     )
                 }
             } else {
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = "View Grid",
-                    tint = Color.White.copy(alpha = 0.4f),
+                    tint = palette.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -407,7 +385,6 @@ fun TodayAttendanceGlassCard(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Period Timeline Dots Row (P1 •, P2 •, P3 •, ...)
         if (timeline.isNotEmpty()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -416,35 +393,33 @@ fun TodayAttendanceGlassCard(
             ) {
                 timeline.forEachIndexed { index, status ->
                     val dotColor = when (status) {
-                        AttendanceStatus.PRESENT -> MacSafe
-                        AttendanceStatus.ABSENT -> MacCritical
-                        AttendanceStatus.HOLIDAY -> MacPurple
-                        AttendanceStatus.LEAVE -> MacAmber
-                        else -> Color.White.copy(alpha = 0.3f)
+                        AttendanceStatus.PRESENT -> palette.positive
+                        AttendanceStatus.ABSENT -> palette.critical
+                        AttendanceStatus.HOLIDAY -> palette.textSecondary
+                        AttendanceStatus.LEAVE -> palette.textSecondary
+                        else -> palette.textMuted.copy(alpha = 0.45f)
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(7.dp))
                             .background(dotColor.copy(alpha = 0.12f))
-                            .border(0.5.dp, dotColor.copy(alpha = 0.25f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 5.dp, vertical = 3.dp)
+                            .border(0.5.dp, dotColor.copy(alpha = 0.25f), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.5.dp)
                     ) {
                         Text(
                             text = "P${index + 1}",
-                            fontSize = 9.sp,
+                            fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            color = Color.White.copy(alpha = 0.75f)
+                            color = palette.textSecondary
                         )
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
                                 .background(dotColor)
-                                .shadow(elevation = 2.dp, shape = CircleShape, spotColor = dotColor)
                         )
                     }
                 }
@@ -452,7 +427,6 @@ fun TodayAttendanceGlassCard(
             Spacer(modifier = Modifier.height(10.dp))
         }
 
-        // Marked subjects in today's grid
         if (records.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -461,26 +435,29 @@ fun TodayAttendanceGlassCard(
                 records.forEach { record ->
                     val isP = record.status == AttendanceStatus.PRESENT || record.statusString.contains("P", ignoreCase = true)
                     val isA = record.status == AttendanceStatus.ABSENT || (record.statusString.contains("A", ignoreCase = true) && !record.statusString.contains("P", ignoreCase = true))
-                    val recColor = if (isP) MacSafe else if (isA) MacCritical else MacPurple
+                    val recColor = when {
+                        isP -> palette.positive
+                        isA -> palette.critical
+                        else -> palette.textSecondary
+                    }
                     val statusText = if (isP) "Present" else if (isA) "Absent" else record.status.title
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.04f))
-                            .border(0.5.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(palette.pillBg)
+                            .border(0.5.dp, palette.hairlineBorder, RoundedCornerShape(10.dp))
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        // Monospaced marks pill: [PPPPPPP]
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(recColor.copy(alpha = 0.15f))
-                                .border(0.5.dp, recColor.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(recColor.copy(alpha = 0.14f))
+                                .border(0.5.dp, recColor.copy(alpha = 0.35f), RoundedCornerShape(5.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = record.statusString.uppercase(),
@@ -491,18 +468,16 @@ fun TodayAttendanceGlassCard(
                             )
                         }
 
-                        // Subject Title
                         Text(
                             text = record.subjectName,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
 
-                        // Status Badge
                         Text(
                             text = statusText,
                             fontSize = 11.sp,
@@ -521,20 +496,19 @@ fun TodayAttendanceGlassCard(
                 Icon(
                     imageVector = Icons.Default.CalendarMonth,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.45f),
+                    tint = palette.textMuted,
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
                     text = "No attendance marks recorded in grid for today yet",
                     fontSize = 11.5.sp,
-                    color = Color.White.copy(alpha = 0.5f)
+                    color = palette.textSecondary
                 )
             }
         }
     }
 }
 
-// MARK: - Liquid Glass Navigation Card
 @Composable
 fun GlassMenuCard(
     title: String,
@@ -545,6 +519,7 @@ fun GlassMenuCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val palette = LocalAppPalette.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -553,6 +528,7 @@ fun GlassMenuCard(
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "GlassCardPressAnim"
     )
+    val shadowAlpha = if (palette.isDark) 0.4f else 0.07f
 
     Box(
         modifier = modifier
@@ -561,27 +537,23 @@ fun GlassMenuCard(
                 scaleY = scale
             }
             .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(18.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = 0.45f)
+                elevation = if (palette.isDark) 6.dp else 3.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                spotColor = Color.Black.copy(alpha = shadowAlpha)
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(GlassCardBg)
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.surface)
             .border(
                 1.dp,
                 Brush.linearGradient(
-                    listOf(
-                        GlassCardBorderTop,
-                        GlassCardBorderMid,
-                        GlassCardBorderBottom
-                    )
+                    listOf(palette.borderTop, palette.borderMid, palette.borderBottom)
                 ),
-                RoundedCornerShape(18.dp)
+                RoundedCornerShape(20.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = Color.White.copy(alpha = 0.2f)),
+                indication = ripple(color = palette.textPrimary.copy(alpha = 0.14f)),
                 onClick = onClick
             )
             .padding(14.dp)
@@ -589,14 +561,12 @@ fun GlassMenuCard(
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Glowing circular/squircle icon badge
             Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .background(iconBgColor)
-                    .border(0.75.dp, iconTint.copy(alpha = 0.35f), RoundedCornerShape(11.dp))
-                    .shadow(elevation = 4.dp, shape = RoundedCornerShape(11.dp), spotColor = iconTint.copy(alpha = 0.4f)),
+                    .border(0.75.dp, iconTint.copy(alpha = 0.30f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -610,9 +580,9 @@ fun GlassMenuCard(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
-                    fontSize = 13.5.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.95f),
+                    color = palette.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -620,129 +590,11 @@ fun GlassMenuCard(
                     text = description,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Normal,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-// MARK: - Legacy Components (Kept for backwards compatibility)
-@Composable
-fun AttendanceGauge(percentage: Double, threshold: Int, modifier: Modifier = Modifier) {
-    val targetProgress = (percentage / 100f).coerceIn(0.0, 1.0).toFloat()
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = tween(durationMillis = 1000),
-        label = "GaugeAnimation"
-    )
-    val indicatorColor = if (percentage >= threshold) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-
-    Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        CircularProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.size(160.dp),
-            strokeWidth = 12.dp,
-            color = indicatorColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = String.format(Locale.getDefault(), "%.2f%%", percentage),
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Overall Attendance",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun InfoItem(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-@Composable
-fun PeriodCircle(periodNumber: Int, status: Char) {
-    val containerColor = when (status.uppercaseChar()) {
-        'P' -> MaterialTheme.colorScheme.primaryContainer
-        'A' -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val textColor = when (status.uppercaseChar()) {
-        'P' -> MaterialTheme.colorScheme.onPrimaryContainer
-        'A' -> MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(36.dp)
-            .background(containerColor, CircleShape)
-    ) {
-        Text(
-            text = status.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = textColor
-        )
-    }
-}
-
-@Composable
-fun MenuCard(
-    title: String,
-    icon: ImageVector,
-    description: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    ElevatedCard(
-        modifier = modifier.clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

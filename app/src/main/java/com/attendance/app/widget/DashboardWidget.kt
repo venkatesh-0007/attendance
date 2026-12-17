@@ -8,6 +8,7 @@ import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
@@ -81,7 +82,7 @@ class DashboardWidget : GlanceAppWidget() {
     ) {
         val state = loaded.state
         val studentId = loaded.selectedStudentId
-        val palette = WidgetColors.of(loaded.isDark)
+        val palette = WidgetColors.of(loaded.isDark, loaded.accent)
 
         val size = LocalSize.current
         val isCompact = size.height < 145.dp || size.width < 245.dp
@@ -190,11 +191,13 @@ class DashboardWidget : GlanceAppWidget() {
                             contentAlignment = Alignment.Center,
                             modifier = GlanceModifier.size(gaugeSize)
                         ) {
-                            val gaugeBitmap = remember(state.attendancePercentage, loaded.threshold, loaded.isDark) {
+                            val safeArcArgb = palette.safeAccent.toArgb()
+                            val gaugeBitmap = remember(state.attendancePercentage, loaded.threshold, loaded.isDark, safeArcArgb) {
                                 createCircularGaugeBitmap(
                                     percentage = state.attendancePercentage,
                                     threshold = loaded.threshold,
-                                    isDark = loaded.isDark
+                                    isDark = loaded.isDark,
+                                    safeArcArgb = safeArcArgb
                                 )
                             }
                             Image(
@@ -425,7 +428,8 @@ class DashboardWidget : GlanceAppWidget() {
     private fun createCircularGaugeBitmap(
         percentage: Double,
         threshold: Int,
-        isDark: Boolean
+        isDark: Boolean,
+        safeArcArgb: Int
     ): Bitmap {
         // 144px is crisp at 72dp (2x/3x density) while using ~48% less Binder IPC memory than 200px
         val sizePx = 144
@@ -446,7 +450,7 @@ class DashboardWidget : GlanceAppWidget() {
         canvas.drawArc(rect, 0f, 360f, false, paint)
 
         paint.color = if (percentage >= threshold) {
-            if (isDark) 0xFF34D399.toInt() else 0xFF059669.toInt()
+            safeArcArgb
         } else {
             if (isDark) 0xFFEF4444.toInt() else 0xFFDC2626.toInt()
         }

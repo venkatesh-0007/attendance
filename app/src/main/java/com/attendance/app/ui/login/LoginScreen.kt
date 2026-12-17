@@ -32,9 +32,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
     onLoginSuccess: () -> Unit,
@@ -45,20 +44,14 @@ fun LoginScreen(
     var studentId by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
+    val shadowAlpha = if (palette.isDark) 0.45f else 0.08f
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        SpaceNavyDeep,
-                        SpaceNavyDark,
-                        SpaceNavyMid
-                    )
-                )
-            ),
+            .background(Brush.verticalGradient(palette.bgGradient)),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -67,14 +60,13 @@ fun LoginScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // App Logo with glowing accent ring
             Box(
                 modifier = Modifier
-                    .size(90.dp)
+                    .size(92.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, accent.copy(alpha = 0.35f), CircleShape)
-                    .shadow(elevation = 8.dp, shape = CircleShape, spotColor = accent.copy(alpha = 0.4f)),
+                    .background(palette.surface)
+                    .border(1.dp, accent.copy(alpha = 0.45f), CircleShape)
+                    .shadow(elevation = 8.dp, shape = CircleShape, spotColor = accent.copy(alpha = 0.35f)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -88,39 +80,35 @@ fun LoginScreen(
 
             Text(
                 text = "Register Portal",
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White
+                letterSpacing = (-0.5).sp,
+                color = palette.textPrimary
             )
             Text(
                 text = "Sign in to track your college attendance",
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.55f),
+                fontSize = 13.5.sp,
+                color = palette.textSecondary,
                 modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
             )
 
-            // Liquid Glass Login Card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(
-                        elevation = 10.dp,
-                        shape = RoundedCornerShape(22.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.4f),
-                        spotColor = Color.Black.copy(alpha = 0.5f)
+                        elevation = if (palette.isDark) 10.dp else 4.dp,
+                        shape = RoundedCornerShape(24.dp),
+                        ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                        spotColor = Color.Black.copy(alpha = shadowAlpha)
                     )
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(GlassCardBg)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(palette.surface)
                     .border(
                         1.dp,
                         Brush.linearGradient(
-                            listOf(
-                                GlassCardBorderTop,
-                                GlassCardBorderMid,
-                                GlassCardBorderBottom
-                            )
+                            listOf(palette.borderTop, palette.borderMid, palette.borderBottom)
                         ),
-                        RoundedCornerShape(22.dp)
+                        RoundedCornerShape(24.dp)
                     )
                     .padding(22.dp)
             ) {
@@ -130,7 +118,7 @@ fun LoginScreen(
                     OutlinedTextField(
                         value = studentId,
                         onValueChange = { studentId = it },
-                        label = { Text("Student ID", color = Color.White.copy(alpha = 0.7f)) },
+                        label = { Text("Student ID", color = palette.textSecondary) },
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Person,
@@ -144,18 +132,18 @@ fun LoginScreen(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accent,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
-                            focusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = palette.pillBorder,
+                            focusedContainerColor = palette.pillBg,
+                            unfocusedContainerColor = palette.pillBg,
+                            focusedTextColor = palette.textPrimary,
+                            unfocusedTextColor = palette.textPrimary
                         )
                     )
 
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password", color = Color.White.copy(alpha = 0.7f)) },
+                        label = { Text("Password", color = palette.textSecondary) },
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Lock,
@@ -166,7 +154,7 @@ fun LoginScreen(
                         trailingIcon = {
                             val icon = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(icon, contentDescription = "Toggle password visibility", tint = Color.White.copy(alpha = 0.6f))
+                                Icon(icon, contentDescription = "Toggle password visibility", tint = palette.textSecondary)
                             }
                         },
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -182,11 +170,11 @@ fun LoginScreen(
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accent,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
-                            focusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = palette.pillBorder,
+                            focusedContainerColor = palette.pillBg,
+                            unfocusedContainerColor = palette.pillBg,
+                            focusedTextColor = palette.textPrimary,
+                            unfocusedTextColor = palette.textPrimary
                         )
                     )
 
@@ -198,38 +186,37 @@ fun LoginScreen(
                         val message = (state as? LoginUiState.Error)?.message ?: ""
                         Text(
                             text = message,
-                            color = MacCritical,
+                            color = palette.critical,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
 
-                    // Mac-style Liquid Glass Primary Action Button
                     Button(
                         onClick = { viewModel.login(studentId, password, onLoginSuccess) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
-                            .shadow(elevation = 6.dp, shape = RoundedCornerShape(14.dp), spotColor = accent.copy(alpha = 0.5f)),
+                            .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = accent
+                            containerColor = accent,
+                            contentColor = palette.onAccent
                         ),
                         enabled = state !is LoginUiState.Loading
                     ) {
                         if (state is LoginUiState.Loading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
-                                color = Color.White,
+                                color = palette.onAccent,
                                 strokeWidth = 2.5.dp
                             )
                         } else {
                             Text(
                                 "Sign In",
-                                fontSize = 14.5.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = palette.onAccent
                             )
                         }
                     }
@@ -239,7 +226,7 @@ fun LoginScreen(
                         text = "Created & Developed by Venkatesh",
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.45f),
+                        color = palette.textMuted,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }

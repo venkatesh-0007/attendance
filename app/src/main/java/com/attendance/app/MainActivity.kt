@@ -3,6 +3,7 @@ package com.attendance.app
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -56,6 +57,15 @@ class MainActivity : ComponentActivity() {
                 "LIGHT" -> false
                 "DARK" -> true
                 else -> isSystemInDarkTheme()
+            }
+
+            SideEffect {
+                val style = if (darkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 
             val accentColor = remember(accentColorHex) {

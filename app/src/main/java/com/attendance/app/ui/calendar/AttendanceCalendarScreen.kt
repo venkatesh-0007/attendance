@@ -17,17 +17,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.ui.attendance.AttendanceViewModel
 import com.attendance.app.ui.dashboard.components.LiquidGlassCard
 import com.attendance.app.util.PdfExporter
@@ -43,7 +41,8 @@ fun AttendanceCalendarScreen(
 ) {
     val context = LocalContext.current
     val attendanceState by viewModel.attendance.collectAsState()
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
     val calendar = remember { Calendar.getInstance() }
     val currentMonthName = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(calendar.time) }
@@ -78,9 +77,10 @@ fun AttendanceCalendarScreen(
                 title = {
                     Text(
                         "Attendance Calendar",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
+                        color = palette.textPrimary
                     )
                 },
                 navigationIcon = {
@@ -88,7 +88,7 @@ fun AttendanceCalendarScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = palette.textPrimary
                         )
                     }
                 },
@@ -99,7 +99,7 @@ fun AttendanceCalendarScreen(
                                 .padding(end = 8.dp)
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(accent.copy(alpha = 0.16f))
+                                .background(accent.copy(alpha = 0.14f))
                                 .border(0.5.dp, accent.copy(alpha = 0.35f), CircleShape)
                                 .clickable { PdfExporter.generateAndSharePdf(context, data) },
                             contentAlignment = Alignment.Center
@@ -114,7 +114,7 @@ fun AttendanceCalendarScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SpaceNavyDeep.copy(alpha = 0.85f)
+                    containerColor = palette.bgDeep
                 )
             )
         },
@@ -123,15 +123,7 @@ fun AttendanceCalendarScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            SpaceNavyDeep,
-                            SpaceNavyDark,
-                            SpaceNavyMid
-                        )
-                    )
-                )
+                .background(Brush.verticalGradient(palette.bgGradient))
         ) {
             Column(
                 modifier = Modifier
@@ -140,7 +132,6 @@ fun AttendanceCalendarScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Month Header in Liquid Glass
                 LiquidGlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(14.dp)
@@ -152,18 +143,17 @@ fun AttendanceCalendarScreen(
                     ) {
                         Text(
                             text = currentMonthName,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            fontSize = 16.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.textPrimary
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LegendBadge("Present", MacSafe)
-                            LegendBadge("Absent", MacCritical)
+                            LegendBadge("Present", palette.positive, palette.textSecondary)
+                            LegendBadge("Absent", palette.critical, palette.textSecondary)
                         }
                     }
                 }
 
-                // Days of week header
                 val daysOfWeek = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     daysOfWeek.forEach { dayLabel ->
@@ -171,14 +161,13 @@ fun AttendanceCalendarScreen(
                             text = dayLabel,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = palette.textMuted,
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center
                         )
                     }
                 }
 
-                // Calendar Grid
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(7),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -193,12 +182,11 @@ fun AttendanceCalendarScreen(
         }
     }
 
-    // Selected Day Breakdown Dialog
     selectedDayInfo?.let { info ->
         AlertDialog(
             onDismissRequest = { selectedDayInfo = null },
-            containerColor = SpaceNavyDark,
-            shape = RoundedCornerShape(20.dp),
+            containerColor = palette.surface,
+            shape = RoundedCornerShape(22.dp),
             confirmButton = {
                 TextButton(onClick = { selectedDayInfo = null }) {
                     Text("Close", color = accent, fontWeight = FontWeight.Bold)
@@ -207,9 +195,9 @@ fun AttendanceCalendarScreen(
             title = {
                 Text(
                     text = "Date: ${info.dateStr}",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = palette.textPrimary
                 )
             },
             text = {
@@ -218,19 +206,19 @@ fun AttendanceCalendarScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Classes Attended:", fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f))
-                        Text("${info.presents} Periods", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MacSafe)
+                        Text("Classes Attended:", fontSize = 13.5.sp, color = palette.textSecondary)
+                        Text("${info.presents} Periods", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = palette.positive)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Classes Missed:", fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f))
+                        Text("Classes Missed:", fontSize = 13.5.sp, color = palette.textSecondary)
                         Text(
                             "${info.absents} Periods",
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (info.absents > 0) MacCritical else Color.White.copy(alpha = 0.5f)
+                            color = if (info.absents > 0) palette.critical else palette.textMuted
                         )
                     }
                 }
@@ -251,21 +239,22 @@ data class CalendarDayInfo(
 
 @Composable
 fun CalendarDayCell(dayInfo: CalendarDayInfo, onClick: () -> Unit) {
+    val palette = LocalAppPalette.current
     val dotColor = when (dayInfo.status) {
-        DayStatus.ALL_PRESENT -> MacSafe
-        DayStatus.HAS_ABSENT -> MacCritical
-        DayStatus.NO_CLASSES -> Color.White.copy(alpha = 0.15f)
+        DayStatus.ALL_PRESENT -> palette.positive
+        DayStatus.HAS_ABSENT -> palette.critical
+        DayStatus.NO_CLASSES -> palette.textMuted.copy(alpha = 0.25f)
     }
 
     Box(
         modifier = Modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(12.dp))
-            .background(GlassCardBg)
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.surface)
             .border(
                 0.75.dp,
-                Brush.linearGradient(listOf(GlassCardBorderTop, GlassCardBorderMid, GlassCardBorderBottom)),
-                RoundedCornerShape(12.dp)
+                Brush.linearGradient(listOf(palette.borderTop, palette.borderMid, palette.borderBottom)),
+                RoundedCornerShape(14.dp)
             )
             .clickable { onClick() }
             .padding(6.dp),
@@ -278,23 +267,22 @@ fun CalendarDayCell(dayInfo: CalendarDayInfo, onClick: () -> Unit) {
         ) {
             Text(
                 text = "${dayInfo.dayNumber}",
-                fontSize = 12.5.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = palette.textPrimary
             )
             Box(
                 modifier = Modifier
                     .size(6.dp)
                     .clip(CircleShape)
                     .background(dotColor)
-                    .shadow(elevation = if (dayInfo.status != DayStatus.NO_CLASSES) 2.dp else 0.dp, shape = CircleShape, spotColor = dotColor)
             )
         }
     }
 }
 
 @Composable
-fun LegendBadge(label: String, color: Color) {
+fun LegendBadge(label: String, color: Color, labelColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(
             modifier = Modifier
@@ -306,7 +294,7 @@ fun LegendBadge(label: String, color: Color) {
             text = label,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Medium,
-            color = Color.White.copy(alpha = 0.75f)
+            color = labelColor
         )
     }
 }

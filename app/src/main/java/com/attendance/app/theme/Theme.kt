@@ -1,83 +1,192 @@
 package com.attendance.app.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 
-val LocalAccentColor = staticCompositionLocalOf { Color(0xFF3B82F6) }
+@Immutable
+data class MonoAppPalette(
+    val isDark: Boolean,
+    val bgDeep: Color,
+    val bg: Color,
+    val bgMid: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val borderTop: Color,
+    val borderMid: Color,
+    val borderBottom: Color,
+    val hairlineBorder: Color,
+    val pillBg: Color,
+    val pillBorder: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val positive: Color,
+    val critical: Color
+) {
+    val bgGradient: List<Color>
+        get() = listOf(bgDeep, bg, bgMid)
+}
 
-private val DarkColorScheme = darkColorScheme(
-    primary = MacBlue,
-    onPrimary = Color.White,
-    primaryContainer = Color(0x333B82F6),
-    onPrimaryContainer = Color(0xFF93C5FD),
-    secondary = Color(0xFF94A3B8),
-    onSecondary = Color(0xFF0F172A),
-    tertiary = Color(0xFFCBD5E1),
-    onTertiary = Color(0xFF0F172A),
-    background = SpaceNavyDeep,
-    onBackground = Color(0xFFF8FAFC),
-    surface = SpaceNavyDark,
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = SpaceNavyMid,
-    onSurfaceVariant = Color(0xFF94A3B8),
-    error = MacCritical,
+val LocalAccentColor = staticCompositionLocalOf { Color(0xFFE4E4E7) }
+
+val LocalAppPalette = staticCompositionLocalOf {
+    MonoAppPalette(
+        isDark = true,
+        bgDeep = MonoDarkBgDeep,
+        bg = MonoDarkBg,
+        bgMid = MonoDarkBgMid,
+        surface = MonoDarkSurface,
+        surfaceVariant = MonoDarkSurfaceVariant,
+        borderTop = MonoDarkBorderTop,
+        borderMid = MonoDarkBorderMid,
+        borderBottom = MonoDarkBorderBottom,
+        hairlineBorder = Color.White.copy(alpha = 0.08f),
+        pillBg = MonoDarkPillBg,
+        pillBorder = MonoDarkPillBorder,
+        textPrimary = Color(0xFFFAFAFA),
+        textSecondary = Color(0xFFA1A1AA),
+        textMuted = Color(0xFF71717A),
+        accent = Color(0xFFE4E4E7),
+        onAccent = Color(0xFF09090B),
+        positive = Color(0xFFE4E4E7),
+        critical = MonoCriticalDark
+    )
+}
+
+private val DarkMonoColorScheme = darkColorScheme(
+    primary = Color(0xFFE4E4E7),
+    onPrimary = Color(0xFF09090B),
+    primaryContainer = Color(0xFF27272A),
+    onPrimaryContainer = Color(0xFFFAFAFA),
+    secondary = Color(0xFFA1A1AA),
+    onSecondary = Color(0xFF09090B),
+    tertiary = Color(0xFF71717A),
+    onTertiary = Color(0xFFFAFAFA),
+    background = MonoDarkBg,
+    onBackground = Color(0xFFFAFAFA),
+    surface = MonoDarkSurface,
+    onSurface = Color(0xFFFAFAFA),
+    surfaceVariant = MonoDarkSurfaceVariant,
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    outline = Color(0xFF27272A),
+    error = MonoCriticalDark,
     onError = Color.White,
-    errorContainer = Color(0x33EF4444),
+    errorContainer = Color(0xFF450A0A),
     onErrorContainer = Color(0xFFFCA5A5)
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = MacBlue,
+private val LightMonoColorScheme = lightColorScheme(
+    primary = Color(0xFF18181B),
     onPrimary = Color.White,
-    primaryContainer = Color(0x223B82F6),
-    onPrimaryContainer = Color(0xFF1E3A8A),
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
-    background = Color(0xFFF8FAFC),
+    primaryContainer = Color(0xFFE4E4E7),
+    onPrimaryContainer = Color(0xFF09090B),
+    secondary = Color(0xFF52525B),
+    onSecondary = Color.White,
+    tertiary = Color(0xFF71717A),
+    onTertiary = Color.White,
+    background = MonoLightBg,
     onBackground = Color(0xFF09090B),
-    surface = Color(0xFFFFFFFF),
+    surface = MonoLightSurface,
     onSurface = Color(0xFF09090B),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF64748B),
-    error = ErrorLight,
-    onError = OnErrorLight,
-    errorContainer = ErrorContainerLight,
-    onErrorContainer = OnErrorContainerLight
+    surfaceVariant = MonoLightSurfaceVariant,
+    onSurfaceVariant = Color(0xFF52525B),
+    outline = Color(0xFFE4E4E7),
+    error = MonoCriticalLight,
+    onError = Color.White,
+    errorContainer = Color(0xFFFEF2F2),
+    onErrorContainer = Color(0xFF991B1B)
 )
 
 @Composable
 fun AttendanceTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
     accentColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-    val effectiveAccent = accentColor ?: MacBlue
+    val defaultAccent = if (darkTheme) Color(0xFF3B82F6) else Color(0xFF2563EB)
+    val rawAccent = accentColor ?: defaultAccent
 
-    val baseScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    // Ensure high contrast in light mode if Pure Silver (#E4E4E7) is selected
+    val effectiveAccent = if (!darkTheme && rawAccent == Color(0xFFE4E4E7)) {
+        Color(0xFF18181B)
+    } else {
+        rawAccent
+    }
+    val onAccent = accentContentColor(effectiveAccent)
+    val criticalColor = if (darkTheme) MonoCriticalDark else MonoCriticalLight
+    val positiveColor = if (effectiveAccent.isReddishAccent()) {
+        if (darkTheme) Color(0xFF10B981) else Color(0xFF059669)
+    } else {
+        effectiveAccent
     }
 
+    val palette = if (darkTheme) {
+        MonoAppPalette(
+            isDark = true,
+            bgDeep = MonoDarkBgDeep,
+            bg = MonoDarkBg,
+            bgMid = MonoDarkBgMid,
+            surface = MonoDarkSurface,
+            surfaceVariant = MonoDarkSurfaceVariant,
+            borderTop = MonoDarkBorderTop,
+            borderMid = MonoDarkBorderMid,
+            borderBottom = MonoDarkBorderBottom,
+            hairlineBorder = Color.White.copy(alpha = 0.08f),
+            pillBg = MonoDarkPillBg,
+            pillBorder = MonoDarkPillBorder,
+            textPrimary = Color(0xFFFAFAFA),
+            textSecondary = Color(0xFFA1A1AA),
+            textMuted = Color(0xFF71717A),
+            accent = effectiveAccent,
+            onAccent = onAccent,
+            positive = positiveColor,
+            critical = criticalColor
+        )
+    } else {
+        MonoAppPalette(
+            isDark = false,
+            bgDeep = MonoLightBgDeep,
+            bg = MonoLightBg,
+            bgMid = MonoLightBgMid,
+            surface = MonoLightSurface,
+            surfaceVariant = MonoLightSurfaceVariant,
+            borderTop = MonoLightBorderTop,
+            borderMid = MonoLightBorderMid,
+            borderBottom = MonoLightBorderBottom,
+            hairlineBorder = Color(0xFF09090B).copy(alpha = 0.08f),
+            pillBg = MonoLightPillBg,
+            pillBorder = MonoLightPillBorder,
+            textPrimary = Color(0xFF09090B),
+            textSecondary = Color(0xFF52525B),
+            textMuted = Color(0xFF71717A),
+            accent = effectiveAccent,
+            onAccent = onAccent,
+            positive = positiveColor,
+            critical = criticalColor
+        )
+    }
+
+    val baseScheme = if (darkTheme) DarkMonoColorScheme else LightMonoColorScheme
     val dynamicColorScheme = baseScheme.copy(
         primary = effectiveAccent,
-        primaryContainer = effectiveAccent.copy(alpha = if (darkTheme) 0.22f else 0.12f),
-        onPrimaryContainer = if (darkTheme) effectiveAccent else effectiveAccent
+        onPrimary = onAccent,
+        primaryContainer = effectiveAccent.copy(alpha = if (darkTheme) 0.20f else 0.12f),
+        onPrimaryContainer = effectiveAccent
     )
 
-    CompositionLocalProvider(LocalAccentColor provides effectiveAccent) {
+    CompositionLocalProvider(
+        LocalAccentColor provides effectiveAccent,
+        LocalAppPalette provides palette
+    ) {
         MaterialTheme(
             colorScheme = dynamicColorScheme,
             typography = Typography,

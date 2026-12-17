@@ -20,13 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.ui.attendance.components.AttendanceSimulatorCard
 import com.attendance.app.ui.attendance.components.SubjectCard
 
@@ -45,9 +44,9 @@ fun AttendanceScreen(
     val subjects = attendanceState?.subjectwiseSummary ?: emptyList()
     val searchQuery by viewModel.searchQuery
     val sortOrder by viewModel.currentSortOrder
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
-    // Smooth rotating animation for the frosted refresh button
     val infiniteTransition = rememberInfiniteTransition(label = "AttendanceRefreshAnim")
     val rotation by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -80,9 +79,10 @@ fun AttendanceScreen(
                 title = {
                     Text(
                         "Subject Attendance",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
+                        color = palette.textPrimary
                     )
                 },
                 navigationIcon = {
@@ -90,7 +90,7 @@ fun AttendanceScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = palette.textPrimary
                         )
                     }
                 },
@@ -100,20 +100,19 @@ fun AttendanceScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        // Frosted Rotating Refresh Button
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .border(0.5.dp, Color.White.copy(alpha = 0.15f), CircleShape)
+                                .background(palette.pillBg)
+                                .border(0.5.dp, palette.pillBorder, CircleShape)
                                 .clickable(enabled = !isRefreshing) { viewModel.refresh() },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Refresh",
-                                tint = if (isRefreshing) accent else Color.White.copy(alpha = 0.85f),
+                                tint = if (isRefreshing) accent else palette.textPrimary,
                                 modifier = Modifier
                                     .size(17.dp)
                                     .graphicsLayer { rotationZ = animatedRotation }
@@ -123,7 +122,7 @@ fun AttendanceScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(accent.copy(alpha = 0.16f))
+                                .background(accent.copy(alpha = 0.14f))
                                 .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
                         ) {
                             TextButton(
@@ -141,7 +140,7 @@ fun AttendanceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SpaceNavyDeep.copy(alpha = 0.85f)
+                    containerColor = palette.bgDeep
                 )
             )
         },
@@ -150,15 +149,7 @@ fun AttendanceScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            SpaceNavyDeep,
-                            SpaceNavyDark,
-                            SpaceNavyMid
-                        )
-                    )
-                )
+                .background(Brush.verticalGradient(palette.bgGradient))
         ) {
             Column(
                 modifier = Modifier
@@ -195,7 +186,7 @@ fun AttendanceScreen(
                         },
                         dismissButton = {
                             TextButton(onClick = { showDatePicker = false }) {
-                                Text("Cancel", color = Color.White.copy(alpha = 0.7f))
+                                Text("Cancel", color = palette.textSecondary)
                             }
                         }
                     ) {
@@ -210,11 +201,11 @@ fun AttendanceScreen(
                         onAddLeaveClick = { showDatePicker = true },
                         onRemoveDate = { viewModel.removeSimulatedDate(it) },
                         onResetClick = { viewModel.resetSimulation() },
+                        threshold = threshold.toDouble(),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                 }
 
-                // Search & Sort Bar in Liquid Glass style
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -225,12 +216,12 @@ fun AttendanceScreen(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { viewModel.updateSearchQuery(it) },
-                        placeholder = { Text("Search subjects...", fontSize = 13.5.sp, color = Color.White.copy(alpha = 0.45f)) },
+                        placeholder = { Text("Search subjects...", fontSize = 13.5.sp, color = palette.textMuted) },
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Search,
                                 contentDescription = "Search",
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = palette.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -239,11 +230,11 @@ fun AttendanceScreen(
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accent,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
-                            focusedContainerColor = GlassCardBg,
-                            unfocusedContainerColor = GlassCardBg,
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = palette.pillBorder,
+                            focusedContainerColor = palette.surface,
+                            unfocusedContainerColor = palette.surface,
+                            focusedTextColor = palette.textPrimary,
+                            unfocusedTextColor = palette.textPrimary
                         )
                     )
 
@@ -253,8 +244,8 @@ fun AttendanceScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(GlassCardBg)
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
+                                .background(palette.surface)
+                                .border(1.dp, palette.pillBorder, RoundedCornerShape(14.dp))
                                 .clickable { sortExpanded = true },
                             contentAlignment = Alignment.Center
                         ) {
@@ -269,24 +260,24 @@ fun AttendanceScreen(
                         DropdownMenu(
                             expanded = sortExpanded,
                             onDismissRequest = { sortExpanded = false },
-                            modifier = Modifier.background(SpaceNavyDark)
+                            modifier = Modifier.background(palette.surfaceVariant)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Alphabetical", color = Color.White) },
+                                text = { Text("Alphabetical", color = palette.textPrimary) },
                                 onClick = {
                                     viewModel.updateSortOrder(AttendanceViewModel.SortOrder.ALPHABETICAL)
                                     sortExpanded = false
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Attendance Ascending", color = Color.White) },
+                                text = { Text("Attendance Ascending", color = palette.textPrimary) },
                                 onClick = {
                                     viewModel.updateSortOrder(AttendanceViewModel.SortOrder.PERCENTAGE_ASC)
                                     sortExpanded = false
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Attendance Descending", color = Color.White) },
+                                text = { Text("Attendance Descending", color = palette.textPrimary) },
                                 onClick = {
                                     viewModel.updateSortOrder(AttendanceViewModel.SortOrder.PERCENTAGE_DESC)
                                     sortExpanded = false
@@ -304,7 +295,7 @@ fun AttendanceScreen(
                         Text(
                             "No subjects found.",
                             fontSize = 14.sp,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = palette.textMuted
                         )
                     }
                 } else {

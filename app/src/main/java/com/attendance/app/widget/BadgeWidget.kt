@@ -72,7 +72,7 @@ class BadgeWidget : GlanceAppWidget() {
     ) {
         val state = loaded.state
         val studentId = loaded.selectedStudentId
-        val palette = WidgetColors.of(loaded.isDark)
+        val palette = WidgetColors.of(loaded.isDark, loaded.accent)
 
         val size = LocalSize.current
         val isWide = size.width >= 190.dp

@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.attendance.app.data.model.FacultyInfo
 import com.attendance.app.data.model.TimetableClass
-import com.attendance.app.theme.*
+import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.ui.attendance.AttendanceViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,7 +46,8 @@ fun TimetableScreen(
     viewModel: AttendanceViewModel = hiltViewModel()
 ) {
     val attendanceState by viewModel.attendance.collectAsState()
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
     val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
     val todayName = remember { SimpleDateFormat("EEEE", Locale.getDefault()).format(Date()) }
@@ -68,9 +69,10 @@ fun TimetableScreen(
                 title = {
                     Text(
                         "Class Schedule",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
+                        color = palette.textPrimary
                     )
                 },
                 navigationIcon = {
@@ -78,12 +80,12 @@ fun TimetableScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = palette.textPrimary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SpaceNavyDeep.copy(alpha = 0.85f)
+                    containerColor = palette.bgDeep
                 )
             )
         },
@@ -92,15 +94,7 @@ fun TimetableScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            SpaceNavyDeep,
-                            SpaceNavyDark,
-                            SpaceNavyMid
-                        )
-                    )
-                )
+                .background(Brush.verticalGradient(palette.bgGradient))
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -109,7 +103,6 @@ fun TimetableScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Day selector pills
                 item {
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -121,33 +114,33 @@ fun TimetableScreen(
 
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) accent else Color.White.copy(alpha = 0.06f))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isSelected) accent else palette.surface)
                                     .border(
                                         if (isSelected) 1.dp else 0.5.dp,
-                                        if (isSelected) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.12f),
-                                        RoundedCornerShape(12.dp)
+                                        if (isSelected) accent else palette.pillBorder,
+                                        RoundedCornerShape(14.dp)
                                     )
                                     .clickable { selectedDay = day }
-                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    .padding(horizontal = 15.dp, vertical = 9.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Text(
                                         text = day.take(3),
                                         fontSize = 13.sp,
                                         fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) Color.White else Color.White.copy(alpha = 0.75f)
+                                        color = if (isSelected) palette.onAccent else palette.textSecondary
                                     )
                                     if (isToday) {
                                         Box(
                                             modifier = Modifier
                                                 .size(5.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) Color.White else accent)
+                                                .background(if (isSelected) palette.onAccent else accent)
                                         )
                                     }
                                 }
@@ -164,15 +157,15 @@ fun TimetableScreen(
                     ) {
                         Text(
                             text = "$selectedDay's Classes",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.textPrimary
                         )
                         if (selectedDay == todayName) {
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(accent.copy(alpha = 0.16f))
+                                    .background(accent.copy(alpha = 0.14f))
                                     .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp)
                             ) {
@@ -193,15 +186,15 @@ fun TimetableScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(140.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(GlassCardBg)
-                                .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(18.dp)),
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(palette.surface)
+                                .border(1.dp, palette.hairlineBorder, RoundedCornerShape(20.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 "No classes scheduled for $selectedDay.",
                                 fontSize = 13.5.sp,
-                                color = Color.White.copy(alpha = 0.5f)
+                                color = palette.textSecondary
                             )
                         }
                     }
@@ -218,7 +211,7 @@ fun TimetableScreen(
                             text = "FACULTY DIRECTORY",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
-                            color = Color.White.copy(alpha = 0.5f),
+                            color = palette.textMuted,
                             letterSpacing = 0.8.sp,
                             modifier = Modifier.padding(start = 2.dp)
                         )
@@ -236,26 +229,28 @@ fun TimetableScreen(
 @Composable
 fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
     val isOngoing = isToday && isClassOngoing(scheduleClass.time)
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
+    val shadowAlpha = if (palette.isDark) 0.4f else 0.07f
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 6.dp,
-                shape = RoundedCornerShape(18.dp),
-                ambientColor = Color.Black.copy(alpha = 0.35f),
-                spotColor = Color.Black.copy(alpha = 0.45f)
+                elevation = if (palette.isDark) 6.dp else 3.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = Color.Black.copy(alpha = shadowAlpha),
+                spotColor = Color.Black.copy(alpha = shadowAlpha)
             )
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (isOngoing) accent.copy(alpha = 0.12f) else GlassCardBg)
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (isOngoing) accent.copy(alpha = 0.12f) else palette.surface)
             .border(
                 1.dp,
                 if (isOngoing) Brush.linearGradient(listOf(accent.copy(alpha = 0.5f), accent.copy(alpha = 0.2f)))
-                else Brush.linearGradient(listOf(GlassCardBorderTop, GlassCardBorderMid, GlassCardBorderBottom)),
-                RoundedCornerShape(18.dp)
+                else Brush.linearGradient(listOf(palette.borderTop, palette.borderMid, palette.borderBottom)),
+                RoundedCornerShape(20.dp)
             )
-            .padding(14.dp)
+            .padding(15.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -265,9 +260,9 @@ fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
             ) {
                 Text(
                     text = scheduleClass.subject,
-                    fontSize = 14.5.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = palette.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -279,7 +274,7 @@ fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(MacCritical)
+                                .background(palette.critical)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -294,9 +289,9 @@ fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(accent.copy(alpha = 0.15f))
+                            .background(accent.copy(alpha = 0.14f))
                             .border(0.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
-                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = scheduleClass.time,
@@ -318,22 +313,22 @@ fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
                     Text(
                         text = "Prof: $faculty",
                         fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.65f)
+                        color = palette.textSecondary
                     )
                 }
                 scheduleClass.room?.let { room ->
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .background(palette.pillBg)
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "Room $room",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFamily = FontFamily.Monospace,
-                            color = Color.White.copy(alpha = 0.8f)
+                            color = palette.textPrimary
                         )
                     }
                 }
@@ -346,17 +341,18 @@ fun ClassScheduleCard(scheduleClass: TimetableClass, isToday: Boolean) {
 fun FacultyCard(faculty: FacultyInfo) {
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(GlassCardBg)
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.surface)
             .border(
                 1.dp,
-                Brush.linearGradient(listOf(GlassCardBorderTop, GlassCardBorderMid, GlassCardBorderBottom)),
-                RoundedCornerShape(16.dp)
+                Brush.linearGradient(listOf(palette.borderTop, palette.borderMid, palette.borderBottom)),
+                RoundedCornerShape(18.dp)
             )
             .clickable { expanded = !expanded }
             .padding(14.dp)
@@ -372,12 +368,12 @@ fun FacultyCard(faculty: FacultyInfo) {
                         text = faculty.name,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = palette.textPrimary
                     )
                     Text(
                         text = faculty.subject ?: "Faculty Member",
                         fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.6f)
+                        color = palette.textSecondary
                     )
                 }
 
@@ -387,7 +383,7 @@ fun FacultyCard(faculty: FacultyInfo) {
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(accent.copy(alpha = 0.16f))
+                                .background(accent.copy(alpha = 0.14f))
                                 .border(0.5.dp, accent.copy(alpha = 0.35f), CircleShape)
                                 .clickable {
                                     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${faculty.phone}"))
@@ -403,15 +399,15 @@ fun FacultyCard(faculty: FacultyInfo) {
                             modifier = Modifier
                                 .size(34.dp)
                                 .clip(CircleShape)
-                                .background(MacPurple.copy(alpha = 0.16f))
-                                .border(0.5.dp, MacPurple.copy(alpha = 0.35f), CircleShape)
+                                .background(palette.pillBg)
+                                .border(0.5.dp, palette.pillBorder, CircleShape)
                                 .clickable {
                                     val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${faculty.email}"))
                                     context.startActivity(intent)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Email, contentDescription = "Email", tint = MacPurple, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Email, contentDescription = "Email", tint = palette.textPrimary, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -425,10 +421,10 @@ fun FacultyCard(faculty: FacultyInfo) {
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (!faculty.phone.isNullOrBlank()) {
-                        Text("Phone: ${faculty.phone}", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.7f))
+                        Text("Phone: ${faculty.phone}", fontSize = 11.5.sp, color = palette.textSecondary)
                     }
                     if (!faculty.email.isNullOrBlank()) {
-                        Text("Email: ${faculty.email}", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.7f))
+                        Text("Email: ${faculty.email}", fontSize = 11.5.sp, color = palette.textSecondary)
                     }
                 }
             }

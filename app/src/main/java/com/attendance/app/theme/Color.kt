@@ -1,86 +1,54 @@
 package com.attendance.app.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
-// Brand Seed: Monochrome Zinc / Obsidian
-val SeedColor = Color(0xFF18181B)
+// Pure Monochrome Dark (Obsidian / Zinc)
+val MonoDarkBgDeep = Color(0xFF050507)
+val MonoDarkBg = Color(0xFF09090B)
+val MonoDarkBgMid = Color(0xFF101013)
+val MonoDarkSurface = Color(0xFF141418)
+val MonoDarkSurfaceVariant = Color(0xFF1C1C22)
+val MonoDarkBorderTop = Color(0x2EFFFFFF)
+val MonoDarkBorderMid = Color(0x14FFFFFF)
+val MonoDarkBorderBottom = Color(0x08FFFFFF)
+val MonoDarkPillBg = Color(0x16FFFFFF)
+val MonoDarkPillBorder = Color(0x24FFFFFF)
 
-// Dark Theme Colors (Monochrome Slate/Zinc)
-val PrimaryDark = Color(0xFFFAFAFA)
-val OnPrimaryDark = Color(0xFF09090B)
-val PrimaryContainerDark = Color(0xFF27272A)
-val OnPrimaryContainerDark = Color(0xFFFAFAFA)
+// Pure Monochrome Light (Alabaster / Zinc)
+val MonoLightBgDeep = Color(0xFFF3F3F6)
+val MonoLightBg = Color(0xFFFAFAFC)
+val MonoLightBgMid = Color(0xFFFFFFFF)
+val MonoLightSurface = Color(0xFFFFFFFF)
+val MonoLightSurfaceVariant = Color(0xFFEBEBF0)
+val MonoLightBorderTop = Color(0x1F09090B)
+val MonoLightBorderMid = Color(0x1209090B)
+val MonoLightBorderBottom = Color(0x0A09090B)
+val MonoLightPillBg = Color(0x0D09090B)
+val MonoLightPillBorder = Color(0x1A09090B)
 
-val SecondaryDark = Color(0xFFE4E4E7)
-val OnSecondaryDark = Color(0xFF18181B)
+// Semantic Critical (Reserved for Below-Target / Absents)
+val MonoCriticalDark = Color(0xFFEF4444)
+val MonoCriticalLight = Color(0xFFDC2626)
 
-val TertiaryDark = Color(0xFFA1A1AA)
-val OnTertiaryDark = Color(0xFF18181B)
-
-val SurfaceDark = Color(0xFF09090B)
-val OnSurfaceDark = Color(0xFFFAFAFA)
-val SurfaceVariantDark = Color(0xFF18181B)
-val OnSurfaceVariantDark = Color(0xFFA1A1AA)
-
-val ErrorDark = Color(0xFFF87171)
-val OnErrorDark = Color(0xFF450A0A)
-val ErrorContainerDark = Color(0xFF450A0A)
-val OnErrorContainerDark = Color(0xFFF87171)
-
-// Light Theme Colors (Monochrome Slate/Zinc)
-val PrimaryLight = Color(0xFF09090B)
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFF4F4F5)
-val OnPrimaryContainerLight = Color(0xFF09090B)
-
-val SecondaryLight = Color(0xFF27272A)
-val OnSecondaryLight = Color(0xFFFFFFFF)
-
-val TertiaryLight = Color(0xFF71717A)
-val OnTertiaryLight = Color(0xFFFFFFFF)
-
-val SurfaceLight = Color(0xFFFFFFFF)
-val OnSurfaceLight = Color(0xFF09090B)
-val SurfaceVariantLight = Color(0xFFF4F4F5)
-val OnSurfaceVariantLight = Color(0xFF71717A)
-
-val ErrorLight = Color(0xFFDC2626)
-val OnErrorLight = Color(0xFFFFFFFF)
-val ErrorContainerLight = Color(0xFFFEF2F2)
-val OnErrorContainerLight = Color(0xFF991B1B)
-
-// Mac Liquid Glass & Space Midnight Design System Tokens
-val SpaceNavyDeep = Color(0xFF070B14)
-val SpaceNavyDark = Color(0xFF0A0F1D)
-val SpaceNavyMid = Color(0xFF0F172A)
-val SpaceNavySurface = Color(0xFF1E293B)
-val SpaceNavyLight = Color(0xFF334155)
-
-val GlassCardBg = Color(0xB80F172A)          // Translucent dark slate
-val GlassCardBgSecondary = Color(0x991E293B) // Slightly brighter frosted slate
-val GlassCardBorderTop = Color(0x3BFFFFFF)   // Specular top light edge
-val GlassCardBorderMid = Color(0x14FFFFFF)   // Soft side light edge
-val GlassCardBorderBottom = Color(0x05FFFFFF)// Subtly dark bottom edge
-val GlassPillBg = Color(0x1FFFFFFF)          // Ultra-thin frosted pill fill
-val GlassPillBorder = Color(0x2EFFFFFF)      // Frosted pill border
-
-// Mac Attendance Palette
-val MacSafe = Color(0xFF10B981)
-val MacSafeGlow = Color(0x5910B981)
-val MacSafeGradientStart = Color(0xFF34D399)
-val MacSafeGradientEnd = Color(0xFF059669)
-
-val MacCritical = Color(0xFFEF4444)
-val MacCriticalGlow = Color(0x59EF4444)
-val MacCriticalGradientStart = Color(0xFFF87171)
-val MacCriticalGradientEnd = Color(0xFFDC2626)
-
+// Legacy aliases kept mapped to monochrome tokens for compatibility
+val SpaceNavyDeep = MonoDarkBgDeep
+val SpaceNavyDark = MonoDarkBg
+val SpaceNavyMid = MonoDarkBgMid
+val GlassCardBg = MonoDarkSurface
+val GlassCardBorderTop = MonoDarkBorderTop
+val GlassCardBorderMid = MonoDarkBorderMid
+val GlassCardBorderBottom = MonoDarkBorderBottom
+val MacCritical = MonoCriticalDark
 val MacBlue = Color(0xFF3B82F6)
-val MacBlueGlow = Color(0x403B82F6)
-val MacPurple = Color(0xFF8B5CF6)
-val MacPurpleGlow = Color(0x408B5CF6)
-val MacCyan = Color(0xFF06B6D4)
-val MacAmber = Color(0xFFF59E0B)
+
+fun accentContentColor(accent: Color): Color {
+    return if (accent.luminance() > 0.45f) Color(0xFF09090B) else Color.White
+}
+
+fun Color.isReddishAccent(): Boolean {
+    return red > 0.72f && green < 0.35f && blue < 0.45f
+}
 
 data class AppAccentColor(
     val id: String,
@@ -93,6 +61,15 @@ data class AppAccentColor(
 )
 
 val AppAccentPresets = listOf(
+    AppAccentColor(
+        id = "monochrome",
+        name = "Pure Silver",
+        hex = "#E4E4E7",
+        color = Color(0xFFE4E4E7),
+        gradientStart = Color(0xFFFFFFFF),
+        gradientEnd = Color(0xFFA1A1AA),
+        glowColor = Color(0x40E4E4E7)
+    ),
     AppAccentColor(
         id = "blue",
         name = "Electric Blue",
@@ -148,7 +125,7 @@ val AppAccentPresets = listOf(
         glowColor = Color(0x50F43F5E)
     ),
     AppAccentColor(
-        id = "monochrome",
+        id = "slate",
         name = "Obsidian Slate",
         hex = "#94A3B8",
         color = Color(0xFF94A3B8),
@@ -157,4 +134,3 @@ val AppAccentPresets = listOf(
         glowColor = Color(0x4094A3B8)
     )
 )
-

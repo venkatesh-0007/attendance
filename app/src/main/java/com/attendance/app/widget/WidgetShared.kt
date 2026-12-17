@@ -38,6 +38,7 @@ import com.attendance.app.data.model.AttendanceStatus
 import com.attendance.app.data.model.AttendanceWidgetState
 import com.attendance.app.data.model.OverallAttendanceStatus
 import com.attendance.app.data.model.UserAccount
+import com.attendance.app.theme.isReddishAccent
 import kotlinx.serialization.json.Json
 
 internal data class WidgetPalette(
@@ -89,7 +90,27 @@ internal object WidgetColors {
         neutralChipBg = Color(0xFFE4E4E7)
     )
 
-    fun of(isDark: Boolean): WidgetPalette = if (isDark) DarkPalette else LightPalette
+    fun of(isDark: Boolean, accent: Color? = null): WidgetPalette {
+        val base = if (isDark) DarkPalette else LightPalette
+        if (accent == null) return base
+
+        val resolvedAccent = if (!isDark && accent == Color(0xFFE4E4E7)) {
+            Color(0xFF18181B)
+        } else {
+            accent
+        }
+        val safeColor = if (resolvedAccent.isReddishAccent()) base.safeAccent else resolvedAccent
+        val safeBgColor = if (resolvedAccent.isReddishAccent()) base.safeBg else safeColor.copy(alpha = if (isDark) 0.18f else 0.12f)
+
+        return base.copy(
+            safeAccent = safeColor,
+            safeBg = safeBgColor,
+            holidayAccent = base.onSurfaceVariant,
+            holidayBg = base.neutralChipBg,
+            leaveAccent = base.onSurfaceVariant,
+            leaveBg = base.neutralChipBg
+        )
+    }
 }
 
 internal data class WidgetLoadedData(
@@ -97,7 +118,8 @@ internal data class WidgetLoadedData(
     val selectedStudentId: String?,
     val darkModeSetting: String,
     val isDark: Boolean,
-    val threshold: Int
+    val threshold: Int,
+    val accent: Color?
 )
 
 internal object WidgetDataLoader {
@@ -112,6 +134,9 @@ internal object WidgetDataLoader {
         val darkMode = securePrefs.darkMode
         val isDark = WidgetThemeHelper.isDarkTheme(context, darkMode)
         val threshold = securePrefs.notificationThreshold
+        val accent = securePrefs.accentColor?.let { hex ->
+            runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+        }
 
         if (selectedStudentId.isNullOrBlank()) {
             return WidgetLoadedData(
@@ -119,7 +144,8 @@ internal object WidgetDataLoader {
                 selectedStudentId = null,
                 darkModeSetting = darkMode,
                 isDark = isDark,
-                threshold = threshold
+                threshold = threshold,
+                accent = accent
             )
         }
 
@@ -130,7 +156,8 @@ internal object WidgetDataLoader {
                 selectedStudentId = selectedStudentId,
                 darkModeSetting = darkMode,
                 isDark = isDark,
-                threshold = threshold
+                threshold = threshold,
+                accent = accent
             )
         }
 
@@ -158,7 +185,8 @@ internal object WidgetDataLoader {
             selectedStudentId = selectedStudentId,
             darkModeSetting = darkMode,
             isDark = isDark,
-            threshold = threshold
+            threshold = threshold,
+            accent = accent
         )
     }
 }

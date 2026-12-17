@@ -72,7 +72,7 @@ class AttendanceWidget : GlanceAppWidget() {
     ) {
         val state = loaded.state
         val studentId = loaded.selectedStudentId
-        val palette = WidgetColors.of(loaded.isDark)
+        val palette = WidgetColors.of(loaded.isDark, loaded.accent)
 
         val size = LocalSize.current
         val isCompact = size.width < 165.dp || size.height < 155.dp

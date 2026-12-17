@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
@@ -35,12 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.attendance.app.data.model.CleanTable
+import com.attendance.app.theme.LocalAppPalette
+import com.attendance.app.theme.MonoAppPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.attendance.app.data.model.CleanTable
-import com.attendance.app.theme.*
-
-// --- Pre-computed, Immutable UI Models for Zero-Jank Rendering ---
 
 @Immutable
 private data class CellUiModel(
@@ -77,11 +75,6 @@ private val DateColumnWidth = 62.dp
 private val RowHeight = 44.dp
 private val HeaderHeight = 40.dp
 
-private val TableBgColor = SpaceNavyDeep
-private val HeaderBgColor = SpaceNavyDark
-private val SubjectColBgColor = SpaceNavyDark
-private val BorderColor = Color.White.copy(alpha = 0.08f)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AttendanceTableScreen(
@@ -92,12 +85,13 @@ fun AttendanceTableScreen(
     val attendanceState by viewModel.attendance.collectAsState()
     val threshold = viewModel.notificationThreshold
     var gridSearchText by remember { mutableStateOf("") }
-    val accent = LocalAccentColor.current
+    val palette = LocalAppPalette.current
+    val accent = palette.accent
 
-    val tableModel by produceState<TableUiModel?>(initialValue = null, attendanceState, threshold) {
+    val tableModel by produceState<TableUiModel?>(initialValue = null, attendanceState, threshold, palette) {
         value = withContext(Dispatchers.Default) {
             val clean = attendanceState?.getCleanTable() ?: return@withContext null
-            buildTableUiModel(clean, threshold.toDouble())
+            buildTableUiModel(clean, threshold.toDouble(), palette)
         }
     }
 
@@ -107,9 +101,10 @@ fun AttendanceTableScreen(
                 title = {
                     Text(
                         "Attendance Grid",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.3).sp,
+                        color = palette.textPrimary
                     )
                 },
                 navigationIcon = {
@@ -117,12 +112,12 @@ fun AttendanceTableScreen(
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = palette.textPrimary
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = SpaceNavyDeep.copy(alpha = 0.85f)
+                    containerColor = palette.bgDeep
                 )
             )
         },
@@ -132,7 +127,7 @@ fun AttendanceTableScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(TableBgColor)
+                .background(palette.bgDeep)
         ) {
             if (tableModel == null) {
                 Box(
@@ -150,9 +145,9 @@ fun AttendanceTableScreen(
                         )
                         Text(
                             text = "Loading attendance matrix...",
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.6f)
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -168,14 +163,14 @@ fun AttendanceTableScreen(
                         Icon(
                             Icons.Default.TableChart,
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.35f),
+                            tint = palette.textMuted,
                             modifier = Modifier.size(44.dp)
                         )
                         Text(
                             text = "No attendance table records available",
-                            fontSize = 13.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -191,13 +186,10 @@ fun AttendanceTableScreen(
                     }
                 }
 
-                // -------------------------------------------------------------
-                // 1. MAC-STYLE CONTROL BAR (Search + Status Legend + Counter)
-                // -------------------------------------------------------------
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(SpaceNavyDark)
+                        .background(palette.bg)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -206,15 +198,14 @@ fun AttendanceTableScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Compact Search Box
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(34.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(0.5.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp),
+                                .height(36.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.pillBg)
+                                .border(0.5.dp, palette.pillBorder, RoundedCornerShape(10.dp))
+                                .padding(horizontal = 10.dp),
                             contentAlignment = Alignment.CenterStart
                         ) {
                             Row(
@@ -224,7 +215,7 @@ fun AttendanceTableScreen(
                                 Icon(
                                     Icons.Default.Search,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.5f),
+                                    tint = palette.textMuted,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 BasicTextField(
@@ -232,17 +223,17 @@ fun AttendanceTableScreen(
                                     onValueChange = { gridSearchText = it },
                                     singleLine = true,
                                     textStyle = TextStyle(
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Normal
+                                        color = palette.textPrimary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.Medium
                                     ),
-                                    cursorBrush = SolidColor(Color.White),
+                                    cursorBrush = SolidColor(accent),
                                     decorationBox = { innerTextField ->
                                         if (gridSearchText.isEmpty()) {
                                             Text(
                                                 "Find subject...",
-                                                fontSize = 12.sp,
-                                                color = Color.White.copy(alpha = 0.4f)
+                                                fontSize = 12.5.sp,
+                                                color = palette.textMuted
                                             )
                                         }
                                         innerTextField()
@@ -253,7 +244,7 @@ fun AttendanceTableScreen(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = "Clear",
-                                        tint = Color.White.copy(alpha = 0.6f),
+                                        tint = palette.textSecondary,
                                         modifier = Modifier
                                             .size(14.dp)
                                             .clickable { gridSearchText = "" }
@@ -264,50 +255,43 @@ fun AttendanceTableScreen(
 
                         Spacer(modifier = Modifier.width(10.dp))
 
-                        // Filtered Subjects Count
                         Text(
                             text = "${filteredRows.size} of ${currentModel.rows.size} Subjects",
                             fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.55f)
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.textSecondary
                         )
                     }
 
-                    // Status Legend Row (Matching Mac GridTab)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GridLegendItem(code = "P", title = "Present", color = MacSafe)
-                        GridLegendItem(code = "A", title = "Absent", color = MacCritical)
-                        GridLegendItem(code = "H", title = "Holiday", color = MacCyan)
-                        GridLegendItem(code = "L", title = "Leave", color = MacPurple)
+                        GridLegendItem(code = "P", title = "Present", color = palette.positive, labelColor = palette.textSecondary)
+                        GridLegendItem(code = "A", title = "Absent", color = palette.critical, labelColor = palette.textSecondary)
+                        GridLegendItem(code = "H", title = "Holiday", color = palette.textSecondary, labelColor = palette.textSecondary)
+                        GridLegendItem(code = "L", title = "Leave", color = palette.textMuted, labelColor = palette.textSecondary)
                     }
                 }
 
-                HorizontalDivider(color = BorderColor, thickness = 0.5.dp)
+                HorizontalDivider(color = palette.hairlineBorder, thickness = 0.5.dp)
 
-                // -------------------------------------------------------------
-                // 2. FROZEN COLUMN REGISTER TABLE (Mac Styled)
-                // -------------------------------------------------------------
                 val verticalScrollState = rememberScrollState()
                 val horizontalScrollState = rememberScrollState()
 
-                // Top Sticky Header Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(HeaderHeight)
-                        .background(HeaderBgColor)
+                        .background(palette.surface)
                 ) {
-                    // Frozen Top-Left Subject Header
                     Box(
                         modifier = Modifier
                             .width(SubjectColumnWidth)
                             .fillMaxHeight()
-                            .background(HeaderBgColor)
-                            .border(0.5.dp, BorderColor)
+                            .background(palette.surface)
+                            .border(0.5.dp, palette.hairlineBorder)
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.CenterStart
                     ) {
@@ -320,18 +304,17 @@ fun AttendanceTableScreen(
                                 text = currentModel.subjectHeader,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = palette.textPrimary
                             )
                             Icon(
                                 Icons.Default.PushPin,
                                 contentDescription = "Pinned",
-                                tint = Color.White.copy(alpha = 0.45f),
+                                tint = palette.textMuted,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
                     }
 
-                    // Scrollable Date & Summary Headers
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -343,17 +326,17 @@ fun AttendanceTableScreen(
                                 modifier = Modifier
                                     .width(DateColumnWidth)
                                     .fillMaxHeight()
-                                    .background(HeaderBgColor)
-                                    .border(0.5.dp, BorderColor)
+                                    .background(palette.surface)
+                                    .border(0.5.dp, palette.hairlineBorder)
                                     .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = headerText,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
-                                    color = Color.White.copy(alpha = 0.9f),
+                                    color = palette.textPrimary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -364,17 +347,17 @@ fun AttendanceTableScreen(
                                 modifier = Modifier
                                     .width(summaryHeader.width)
                                     .fillMaxHeight()
-                                    .background(HeaderBgColor)
-                                    .border(0.5.dp, BorderColor)
+                                    .background(palette.surface)
+                                    .border(0.5.dp, palette.hairlineBorder)
                                     .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = summaryHeader.title,
-                                    fontSize = 11.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,
-                                    color = Color.White,
+                                    color = palette.textPrimary,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -382,19 +365,17 @@ fun AttendanceTableScreen(
                     }
                 }
 
-                // Scrollable Table Body
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(verticalScrollState)
                 ) {
-                    // Pinned Left Subject Column (Elevated over scrollable data)
                     Column(
                         modifier = Modifier
                             .width(SubjectColumnWidth)
-                            .shadow(elevation = 4.dp, spotColor = Color.Black.copy(alpha = 0.5f))
-                            .background(SubjectColBgColor)
+                            .shadow(elevation = 4.dp, spotColor = Color.Black.copy(alpha = 0.25f))
+                            .background(palette.bg)
                             .zIndex(2f)
                     ) {
                         filteredRows.forEachIndexed { index, row ->
@@ -403,8 +384,8 @@ fun AttendanceTableScreen(
                                 modifier = Modifier
                                     .width(SubjectColumnWidth)
                                     .height(RowHeight)
-                                    .background(if (isEven) SpaceNavyDark else SpaceNavyMid.copy(alpha = 0.4f))
-                                    .border(0.5.dp, BorderColor)
+                                    .background(if (isEven) palette.bg else palette.surfaceVariant.copy(alpha = 0.5f))
+                                    .border(0.5.dp, palette.hairlineBorder)
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                 contentAlignment = Alignment.CenterStart
                             ) {
@@ -412,7 +393,7 @@ fun AttendanceTableScreen(
                                     text = row.subjectName,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.White.copy(alpha = 0.95f),
+                                    color = palette.textPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                     lineHeight = 14.sp
@@ -421,7 +402,6 @@ fun AttendanceTableScreen(
                         }
                     }
 
-                    // Horizontally Scrollable Data Cells
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -434,13 +414,13 @@ fun AttendanceTableScreen(
                                 Row(
                                     modifier = Modifier
                                         .height(RowHeight)
-                                        .background(if (isEven) SpaceNavyDeep else SpaceNavyDark.copy(alpha = 0.4f))
+                                        .background(if (isEven) palette.bgDeep else palette.surface.copy(alpha = 0.55f))
                                 ) {
                                     row.dateCells.forEach { cell ->
-                                        MacGridCellBox(cell)
+                                        MacGridCellBox(cell, palette.hairlineBorder)
                                     }
                                     row.summaryCells.forEach { cell ->
-                                        MacGridCellBox(cell)
+                                        MacGridCellBox(cell, palette.hairlineBorder)
                                     }
                                 }
                             }
@@ -452,17 +432,16 @@ fun AttendanceTableScreen(
     }
 }
 
-// MARK: - Mac Grid Cell View (Flattened single layout node)
 private val CellCapsuleShape = RoundedCornerShape(6.dp)
 
 @Composable
-private fun MacGridCellBox(cell: CellUiModel) {
+private fun MacGridCellBox(cell: CellUiModel, borderColor: Color) {
     val hasBackground = cell.bgColor != Color.Transparent
     Box(
         modifier = Modifier
             .width(cell.width)
             .fillMaxHeight()
-            .border(0.5.dp, BorderColor)
+            .border(0.5.dp, borderColor)
             .padding(2.5.dp)
             .then(
                 if (hasBackground) {
@@ -486,9 +465,8 @@ private fun MacGridCellBox(cell: CellUiModel) {
     }
 }
 
-// MARK: - Mac Status Legend Item
 @Composable
-private fun GridLegendItem(code: String, title: String, color: Color) {
+private fun GridLegendItem(code: String, title: String, color: Color, labelColor: Color) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -497,8 +475,8 @@ private fun GridLegendItem(code: String, title: String, color: Color) {
             modifier = Modifier
                 .size(16.dp)
                 .clip(CircleShape)
-                .background(color.copy(alpha = 0.18f))
-                .border(0.5.dp, color.copy(alpha = 0.4f), CircleShape),
+                .background(color.copy(alpha = 0.16f))
+                .border(0.5.dp, color.copy(alpha = 0.35f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -512,19 +490,22 @@ private fun GridLegendItem(code: String, title: String, color: Color) {
             text = title,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
-            color = Color.White.copy(alpha = 0.65f)
+            color = labelColor
         )
     }
 }
 
-private fun buildTableUiModel(cleanTable: CleanTable, targetThreshold: Double): TableUiModel {
+private fun buildTableUiModel(
+    cleanTable: CleanTable,
+    targetThreshold: Double,
+    palette: MonoAppPalette
+): TableUiModel {
     val headers = cleanTable.headers
     val rows = cleanTable.rows
 
     val subjectHeader = headers.getOrNull(1) ?: "Subject"
     val allDataHeaders = if (headers.size > 2) headers.subList(2, headers.size) else emptyList()
 
-    // Separate Date columns from Summary columns (Atted/Held and %)
     val summaryHeaderIndices = allDataHeaders.mapIndexedNotNull { idx, h ->
         val clean = h.trim().lowercase()
         if (clean.contains("%") || clean.contains("atted") || clean.contains("held")) idx else null
@@ -548,14 +529,14 @@ private fun buildTableUiModel(cleanTable: CleanTable, targetThreshold: Double): 
 
         val dateCellModels = dateHeaders.mapIndexed { dateIdx, _ ->
             val cellText = dataCells.getOrNull(dateIdx) ?: ""
-            createMacCellUiModel(cellText, DateColumnWidth, targetThreshold)
+            createCellUiModel(cellText, DateColumnWidth, targetThreshold, palette)
         }
 
         val summaryCellModels = summaryHeaderIndices.map { sumColIdx ->
             val hText = allDataHeaders.getOrNull(sumColIdx) ?: ""
             val cellText = dataCells.getOrNull(sumColIdx) ?: ""
             val width = if (hText.contains("%")) 64.dp else 74.dp
-            createMacCellUiModel(cellText, width, targetThreshold)
+            createCellUiModel(cellText, width, targetThreshold, palette)
         }
 
         TableRowUiModel(
@@ -573,20 +554,29 @@ private fun buildTableUiModel(cleanTable: CleanTable, targetThreshold: Double): 
     )
 }
 
-private fun createMacCellUiModel(rawText: String, width: Dp, targetThreshold: Double): CellUiModel {
+private fun createCellUiModel(
+    rawText: String,
+    width: Dp,
+    targetThreshold: Double,
+    palette: MonoAppPalette
+): CellUiModel {
     val trimmed = rawText.trim()
     val cleanNum = trimmed.replace("%", "").trim().toDoubleOrNull()
 
     val (bgColor, textColor, isBold) = when {
-        trimmed.startsWith("P", ignoreCase = true) -> Triple(MacSafe.copy(alpha = 0.16f), MacSafe, true)
-        trimmed.startsWith("A", ignoreCase = true) -> Triple(MacCritical.copy(alpha = 0.16f), MacCritical, true)
-        trimmed.startsWith("H", ignoreCase = true) -> Triple(MacCyan.copy(alpha = 0.14f), MacCyan, false)
-        trimmed.startsWith("L", ignoreCase = true) -> Triple(MacPurple.copy(alpha = 0.14f), MacPurple, false)
+        trimmed.startsWith("P", ignoreCase = true) ->
+            Triple(palette.positive.copy(alpha = 0.14f), palette.positive, true)
+        trimmed.startsWith("A", ignoreCase = true) ->
+            Triple(palette.critical.copy(alpha = 0.15f), palette.critical, true)
+        trimmed.startsWith("H", ignoreCase = true) ->
+            Triple(palette.pillBg, palette.textSecondary, false)
+        trimmed.startsWith("L", ignoreCase = true) ->
+            Triple(palette.pillBg, palette.textMuted, false)
         cleanNum != null -> {
-            val color = if (cleanNum >= targetThreshold) MacSafe else MacCritical
+            val color = if (cleanNum >= targetThreshold) palette.positive else palette.critical
             Triple(color.copy(alpha = 0.12f), color, true)
         }
-        else -> Triple(Color.Transparent, Color.White.copy(alpha = 0.45f), false)
+        else -> Triple(Color.Transparent, palette.textMuted, false)
     }
 
     return CellUiModel(
