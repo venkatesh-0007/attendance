@@ -6,8 +6,8 @@ plugins {
   alias(libs.plugins.hilt.android)
 }
 
-val appVersionCode = 107
-val appVersionName = "1.7"
+val appVersionCode = 108
+val appVersionName = "1.8"
 
 android {
     namespace = "com.attendance.app"
