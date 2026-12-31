@@ -40,15 +40,20 @@ class AttendanceRepository(
     private val _currentAccount = MutableStateFlow<UserAccount?>(null)
     val currentAccount: StateFlow<UserAccount?> = _currentAccount.asStateFlow()
 
+    private val _savedAccounts = MutableStateFlow<List<UserAccount>>(emptyList())
+    val savedAccounts: StateFlow<List<UserAccount>> = _savedAccounts.asStateFlow()
+
     init {
         loadCachedData()
     }
 
     private fun updateStateFlows(studentId: String?) {
+        val accounts = getSavedAccounts()
+        _savedAccounts.value = accounts
         val id = studentId ?: prefs.studentId
         if (!id.isNullOrBlank()) {
             _lastUpdated.value = prefs.getLastUpdated(id)
-            _currentAccount.value = getSavedAccounts().find { it.studentId == id }
+            _currentAccount.value = accounts.find { it.studentId == id }
         } else {
             _lastUpdated.value = 0L
             _currentAccount.value = null
