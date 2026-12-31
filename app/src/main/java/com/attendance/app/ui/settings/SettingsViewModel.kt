@@ -44,7 +44,7 @@ class SettingsViewModel @Inject constructor(
     var refreshIntervalMinutes by mutableStateOf(prefs.refreshIntervalMinutes)
         private set
 
-    var savedAccounts by mutableStateOf(repository.getSavedAccounts())
+    var savedAccounts by mutableStateOf(repository.savedAccounts.value)
         private set
 
     var currentStudentId by mutableStateOf(prefs.studentId)
@@ -58,6 +58,19 @@ class SettingsViewModel @Inject constructor(
 
     var activeEndHour by mutableStateOf(prefs.activeEndHour)
         private set
+
+    init {
+        viewModelScope.launch {
+            repository.savedAccounts.collect { accounts ->
+                savedAccounts = accounts
+            }
+        }
+        viewModelScope.launch {
+            repository.currentAccount.collect { account ->
+                currentStudentId = account?.studentId ?: prefs.studentId
+            }
+        }
+    }
 
     val attendanceStateFlow = repository.attendance
     val isRefreshing: StateFlow<Boolean> = repository.isRefreshing

@@ -27,7 +27,7 @@ class LoginViewModel @Inject constructor(
 
         viewModelScope.launch {
             _uiState.value = LoginUiState.Loading
-            val result = repository.fetchAttendance(cleanId, password)
+            val result = repository.fetchAttendance(cleanId, password, makeActive = true)
             if (result.isSuccess) {
                 _uiState.value = LoginUiState.Success
                 onLoginSuccess()
