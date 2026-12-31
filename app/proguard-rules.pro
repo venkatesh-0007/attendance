@@ -13,8 +13,11 @@
 -keep class retrofit2.Response { *; }
 -keep class okhttp3.ResponseBody { *; }
 
-# Keep WorkManager HiltWorker classes
+# Keep WorkManager HiltWorker & Room WorkDatabase_Impl constructors
 -keep class com.attendance.app.worker.** { *; }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
+-keep class androidx.work.impl.workers.** { *; }
 
 # Keep EncryptedSharedPreferences & Tink crypto classes under R8 full mode
 -keep class androidx.security.crypto.** { *; }
