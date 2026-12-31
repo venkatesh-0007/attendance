@@ -1,9 +1,9 @@
 {
-  "versionCode": 110,
-  "versionName": "1.10",
-  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.10/Attendance-v1.10-release.apk",
-  "sha256": "837b6b80d1403babd6ceda94e6b0dce243a0cdd16144144b0348a0ee79254cd6",
+  "versionCode": 111,
+  "versionName": "1.11",
+  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.11/Attendance-v1.11-release.apk",
+  "sha256": "881212b0f3313f77dff918a052c59020c6f53d49d0869d14415cdafb58bdee39",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "- v1.10: Attendance API migration, UI/UX & security upgrades, and GitHub auto-updates"
+  "releaseNotes": "- v1.11: Fix release serialization, Navigation3 R8 keep rules, and login transition\n- chore(release): update version.json for v1.10"
 }
