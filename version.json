@@ -1,9 +1,9 @@
 {
-  "versionCode": 111,
-  "versionName": "1.11",
-  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.11/Attendance-v1.11-release.apk",
-  "sha256": "881212b0f3313f77dff918a052c59020c6f53d49d0869d14415cdafb58bdee39",
+  "versionCode": 112,
+  "versionName": "1.12",
+  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.12/Attendance-v1.12-release.apk",
+  "sha256": "f02883ed6e594bd93f1e418ce2ca40e717617ef012c49d83f654cd2ab5cc2717",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "- v1.11: Fix release serialization, Navigation3 R8 keep rules, and login transition\n- chore(release): update version.json for v1.10"
+  "releaseNotes": "- v1.12: Keep RoomDatabase WorkDatabase_Impl constructors for WorkManager under R8\n- chore(release): update version.json for v1.11"
 }
