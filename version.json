@@ -1,9 +1,9 @@
 {
-  "versionCode": 115,
-  "versionName": "1.15",
-  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.15/Attendance-v1.15-release.apk",
-  "sha256": "f4f04f753dac33b13f20ac13e3477c4914c468358932750c3075bb62ea5bdf60",
+  "versionCode": 116,
+  "versionName": "1.16",
+  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.16/Attendance-v1.16-release.apk",
+  "sha256": "3767faff2ad83d85f957c4b8808a94bfe20ff4febdea765c874132cb7a096a88",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "- chore(release): bump default version to v1.15\n- fix(widget): fill 2x1 badge spacing and always show last update time\n- fix(widget): remove dead gap in 2x2 widget by balancing card weights\n- chore(release): update version.json for v1.14"
+  "releaseNotes": "- chore(release): bump default version to v1.16\n- fix(widget): structure 2x1 widget with symmetric card layout and 'Can skip X' copy\n- chore(release): update version.json for v1.15"
 }
