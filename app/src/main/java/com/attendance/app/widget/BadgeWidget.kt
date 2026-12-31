@@ -83,7 +83,7 @@ class BadgeWidget : GlanceAppWidget() {
                 .appWidgetBackground()
                 .background(ColorProvider(palette.surfaceBg))
                 .cornerRadius(18.dp)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (state == null) {
@@ -106,7 +106,7 @@ class BadgeWidget : GlanceAppWidget() {
                     Text(
                         text = nameStr,
                         style = TextStyle(
-                            fontSize = 11.5.sp,
+                            fontSize = if (isWide) 13.5.sp else 12.5.sp,
                             fontWeight = FontWeight.Bold,
                             color = ColorProvider(palette.onSurface)
                         ),
@@ -114,27 +114,30 @@ class BadgeWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.defaultWeight()
                     )
 
-                    if (isWide && state.lastUpdated.isNotEmpty()) {
+                    if (state.lastUpdated.isNotEmpty()) {
+                        Spacer(modifier = GlanceModifier.width(4.dp))
                         Text(
                             text = state.lastUpdated,
                             style = TextStyle(
-                                fontSize = 8.sp,
+                                fontSize = if (isWide) 8.5.sp else 8.sp,
                                 color = ColorProvider(palette.onSurfaceVariant)
-                            )
+                            ),
+                            maxLines = 1
                         )
-                        Spacer(modifier = GlanceModifier.width(4.dp))
                     }
+
+                    Spacer(modifier = GlanceModifier.width(2.dp))
 
                     WidgetRefreshButton(
                         isRefreshing = isRefreshing,
                         palette = palette,
-                        buttonSize = 18.dp,
-                        spinnerSize = 10.dp,
-                        iconSize = 12.sp
+                        buttonSize = 20.dp,
+                        spinnerSize = 11.dp,
+                        iconSize = 13.sp
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.height(4.dp))
+                Spacer(modifier = GlanceModifier.defaultWeight())
 
                 // 2. BODY ROW: Percentage Pill (Left) + Skip Status & Today Sequence (Right)
                 Row(
@@ -150,17 +153,18 @@ class BadgeWidget : GlanceAppWidget() {
                     Box(
                         modifier = GlanceModifier
                             .background(ColorProvider(statusBgColor))
-                            .cornerRadius(8.dp)
-                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                            .cornerRadius(10.dp)
+                            .padding(horizontal = if (isWide) 9.dp else 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = String.format(Locale.getDefault(), "%.1f%%", state.attendancePercentage),
                             style = TextStyle(
-                                fontSize = if (isWide) 13.5.sp else 12.5.sp,
+                                fontSize = if (isWide) 15.sp else 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ColorProvider(statusColor)
-                            )
+                            ),
+                            maxLines = 1
                         )
                     }
 
@@ -185,20 +189,20 @@ class BadgeWidget : GlanceAppWidget() {
                         Text(
                             text = skipText,
                             style = TextStyle(
-                                fontSize = 9.sp,
+                                fontSize = if (isWide) 10.sp else 9.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ColorProvider(skipColor)
                             ),
                             maxLines = 1
                         )
 
-                        Spacer(modifier = GlanceModifier.height(1.dp))
+                        Spacer(modifier = GlanceModifier.height(2.dp))
 
                         if (state.todayAttendanceTimeline.isEmpty()) {
                             Text(
                                 text = "No classes today",
                                 style = TextStyle(
-                                    fontSize = 8.5.sp,
+                                    fontSize = if (isWide) 9.sp else 8.5.sp,
                                     color = ColorProvider(palette.onSurfaceVariant)
                                 ),
                                 maxLines = 1
@@ -211,7 +215,7 @@ class BadgeWidget : GlanceAppWidget() {
                                 Text(
                                     text = "Today: ",
                                     style = TextStyle(
-                                        fontSize = 8.5.sp,
+                                        fontSize = if (isWide) 9.sp else 8.5.sp,
                                         color = ColorProvider(palette.onSurfaceVariant)
                                     )
                                 )
@@ -228,7 +232,7 @@ class BadgeWidget : GlanceAppWidget() {
                                     Text(
                                         text = symbol,
                                         style = TextStyle(
-                                            fontSize = 8.5.sp,
+                                            fontSize = if (isWide) 9.sp else 8.5.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorProvider(color)
                                         )
