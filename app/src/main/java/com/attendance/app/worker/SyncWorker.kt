@@ -32,6 +32,10 @@ class SyncWorker @AssistedInject constructor(
                 return@withContext Result.retry()
             }
 
+            if (!isForceSync && !prefs.autoSyncEnabled) {
+                return@withContext Result.success()
+            }
+
             if (!isForceSync && !prefs.isCurrentlyInActiveHours()) {
                 return@withContext Result.success()
             }
@@ -77,11 +81,13 @@ class SyncWorker @AssistedInject constructor(
     }
 
     private fun isNetworkAvailable(): Boolean {
-        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-        val activeNetwork = connectivityManager?.activeNetwork ?: return false
-        val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        return runCatching {
+            val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            val activeNetwork = connectivityManager?.activeNetwork ?: return@runCatching false
+            val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return@runCatching false
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        }.getOrDefault(true)
     }
 }

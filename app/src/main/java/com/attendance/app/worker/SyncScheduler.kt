@@ -7,6 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.attendance.app.data.local.SecurePreferences
@@ -20,13 +21,16 @@ object SyncScheduler {
 
     fun schedulePeriodicSync(context: Context, replaceExisting: Boolean = false) {
         val prefs = SecurePreferences.getInstance(context)
-        if (!prefs.hasCredentials) return
-
         val workManager = WorkManager.getInstance(context)
         // Cancel legacy work name if it was previously scheduled by older versions
         workManager.cancelUniqueWork(LEGACY_WORK_NAME)
 
-        val intervalMinutes = prefs.refreshIntervalMinutes.toLong().coerceAtLeast(15L)
+        if (!prefs.hasCredentials || !prefs.autoSyncEnabled) {
+            workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+            return
+        }
+
+        val intervalMinutes = prefs.refreshIntervalMinutes.toLong().coerceAtLeast(60L)
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .setRequiresBatteryNotLow(true)
@@ -45,6 +49,12 @@ object SyncScheduler {
         workManager.enqueueUniquePeriodicWork(PERIODIC_WORK_NAME, policy, syncRequest)
     }
 
+    fun cancelPeriodicSync(context: Context) {
+        val workManager = WorkManager.getInstance(context)
+        workManager.cancelUniqueWork(LEGACY_WORK_NAME)
+        workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+    }
+
     fun triggerImmediateSync(context: Context) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -56,12 +66,13 @@ object SyncScheduler {
 
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setConstraints(constraints)
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setInputData(inputData)
             .build()
 
         WorkManager.getInstance(context).enqueueUniqueWork(
             MANUAL_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request
         )
     }
