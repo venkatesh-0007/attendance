@@ -2,8 +2,8 @@
   "versionCode": 110,
   "versionName": "1.10",
   "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.10/Attendance-v1.10-release.apk",
-  "sha256": "",
+  "sha256": "837b6b80d1403babd6ceda94e6b0dce243a0cdd16144144b0348a0ee79254cd6",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "Updated attendance API integration, improved dashboard, simulator, calendar history, and automated in-app updates."
+  "releaseNotes": "- v1.10: Attendance API migration, UI/UX & security upgrades, and GitHub auto-updates"
 }
