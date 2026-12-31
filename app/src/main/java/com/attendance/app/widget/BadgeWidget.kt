@@ -82,17 +82,22 @@ class BadgeWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .appWidgetBackground()
                 .background(ColorProvider(palette.surfaceBg))
-                .cornerRadius(18.dp)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .cornerRadius(20.dp)
+                .padding(10.dp),
+            verticalAlignment = Alignment.Top
         ) {
             if (state == null) {
-                WidgetEmptyRow(
-                    isRefreshing = isRefreshing,
-                    palette = palette,
-                    studentId = studentId,
-                    fontSize = 11.sp
-                )
+                Box(
+                    modifier = GlanceModifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    WidgetEmptyRow(
+                        isRefreshing = isRefreshing,
+                        palette = palette,
+                        studentId = studentId,
+                        fontSize = 11.sp
+                    )
+                }
             } else {
                 val nameStr = state.studentName.takeIf { it.isNotBlank() } ?: "Attendance"
 
@@ -100,6 +105,7 @@ class BadgeWidget : GlanceAppWidget() {
                 Row(
                     modifier = GlanceModifier
                         .fillMaxWidth()
+                        .padding(horizontal = 2.dp)
                         .clickable(WidgetActions.openScreen("DASHBOARD", studentId)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -137,106 +143,115 @@ class BadgeWidget : GlanceAppWidget() {
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.height(6.dp))
 
-                // 2. BODY ROW: Percentage Pill (Left) + Skip Status & Today Sequence (Right)
-                Row(
+                // 2. BODY CARD: Symmetric rounded card matching 2x2 & 4x2 widgets
+                Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
+                        .defaultWeight()
+                        .background(ColorProvider(palette.cardBg))
+                        .cornerRadius(12.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .clickable(WidgetActions.openScreen("DASHBOARD", studentId)),
-                    verticalAlignment = Alignment.CenterVertically
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    val isCritical = state.attendanceStatus == OverallAttendanceStatus.CRITICAL
-                    val statusColor = if (isCritical) palette.criticalAccent else palette.safeAccent
-                    val statusBgColor = if (isCritical) palette.criticalBg else palette.safeBg
-
-                    Box(
-                        modifier = GlanceModifier
-                            .background(ColorProvider(statusBgColor))
-                            .cornerRadius(10.dp)
-                            .padding(horizontal = if (isWide) 9.dp else 8.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = String.format(Locale.getDefault(), "%.1f%%", state.attendancePercentage),
-                            style = TextStyle(
-                                fontSize = if (isWide) 15.sp else 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorProvider(statusColor)
-                            ),
-                            maxLines = 1
-                        )
-                    }
-
-                    Spacer(modifier = GlanceModifier.width(8.dp))
-
-                    Column(
-                        modifier = GlanceModifier.defaultWeight(),
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val skipText = when {
-                            state.periodsCanSkip > 0 -> if (isWide) "${state.periodsCanSkip} periods can skip" else "${state.periodsCanSkip} can skip"
-                            state.periodsNeedToAttend > 0 -> "Need ${state.periodsNeedToAttend}"
-                            else -> "On target"
-                        }
+                        val isCritical = state.attendanceStatus == OverallAttendanceStatus.CRITICAL
+                        val statusColor = if (isCritical) palette.criticalAccent else palette.safeAccent
+                        val statusBgColor = if (isCritical) palette.criticalBg else palette.safeBg
 
-                        val skipColor = when {
-                            state.periodsCanSkip > 0 -> palette.safeAccent
-                            state.periodsNeedToAttend > 0 -> palette.criticalAccent
-                            else -> palette.onSurfaceVariant
-                        }
-
-                        Text(
-                            text = skipText,
-                            style = TextStyle(
-                                fontSize = if (isWide) 10.sp else 9.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = ColorProvider(skipColor)
-                            ),
-                            maxLines = 1
-                        )
-
-                        Spacer(modifier = GlanceModifier.height(2.dp))
-
-                        if (state.todayAttendanceTimeline.isEmpty()) {
+                        Box(
+                            modifier = GlanceModifier
+                                .background(ColorProvider(statusBgColor))
+                                .cornerRadius(8.dp)
+                                .padding(horizontal = if (isWide) 9.dp else 8.dp, vertical = 5.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
-                                text = "No classes today",
+                                text = String.format(Locale.getDefault(), "%.1f%%", state.attendancePercentage),
                                 style = TextStyle(
-                                    fontSize = if (isWide) 9.sp else 8.5.sp,
-                                    color = ColorProvider(palette.onSurfaceVariant)
+                                    fontSize = if (isWide) 15.sp else 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ColorProvider(statusColor)
                                 ),
                                 maxLines = 1
                             )
-                        } else {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = GlanceModifier.fillMaxWidth()
-                            ) {
+                        }
+
+                        Spacer(modifier = GlanceModifier.width(10.dp))
+
+                        Column(
+                            modifier = GlanceModifier.defaultWeight(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val skipText = when {
+                                state.periodsCanSkip > 0 -> "Can skip ${state.periodsCanSkip}"
+                                state.periodsNeedToAttend > 0 -> "Need ${state.periodsNeedToAttend}"
+                                else -> "On target"
+                            }
+
+                            val skipColor = when {
+                                state.periodsCanSkip > 0 -> palette.safeAccent
+                                state.periodsNeedToAttend > 0 -> palette.criticalAccent
+                                else -> palette.onSurfaceVariant
+                            }
+
+                            Text(
+                                text = skipText,
+                                style = TextStyle(
+                                    fontSize = if (isWide) 10.5.sp else 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ColorProvider(skipColor)
+                                ),
+                                maxLines = 1
+                            )
+
+                            Spacer(modifier = GlanceModifier.height(2.dp))
+
+                            if (state.todayAttendanceTimeline.isEmpty()) {
                                 Text(
-                                    text = "Today: ",
+                                    text = "No classes today",
                                     style = TextStyle(
                                         fontSize = if (isWide) 9.sp else 8.5.sp,
                                         color = ColorProvider(palette.onSurfaceVariant)
-                                    )
+                                    ),
+                                    maxLines = 1
                                 )
-
-                                state.todayAttendanceTimeline.forEach { status ->
-                                    val (symbol, color) = when (status) {
-                                        AttendanceStatus.PRESENT -> "P" to palette.safeAccent
-                                        AttendanceStatus.ABSENT -> "A" to palette.criticalAccent
-                                        AttendanceStatus.HOLIDAY -> "H" to palette.holidayAccent
-                                        AttendanceStatus.LEAVE -> "L" to palette.leaveAccent
-                                        AttendanceStatus.UPCOMING -> "-" to palette.onSurfaceVariant
-                                    }
-
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = GlanceModifier.fillMaxWidth()
+                                ) {
                                     Text(
-                                        text = symbol,
+                                        text = "Today: ",
                                         style = TextStyle(
                                             fontSize = if (isWide) 9.sp else 8.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = ColorProvider(color)
+                                            color = ColorProvider(palette.onSurfaceVariant)
                                         )
                                     )
+
+                                    state.todayAttendanceTimeline.forEach { status ->
+                                        val (symbol, color) = when (status) {
+                                            AttendanceStatus.PRESENT -> "P" to palette.safeAccent
+                                            AttendanceStatus.ABSENT -> "A" to palette.criticalAccent
+                                            AttendanceStatus.HOLIDAY -> "H" to palette.holidayAccent
+                                            AttendanceStatus.LEAVE -> "L" to palette.leaveAccent
+                                            AttendanceStatus.UPCOMING -> "-" to palette.onSurfaceVariant
+                                        }
+
+                                        Text(
+                                            text = symbol,
+                                            style = TextStyle(
+                                                fontSize = if (isWide) 9.sp else 8.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ColorProvider(color)
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
