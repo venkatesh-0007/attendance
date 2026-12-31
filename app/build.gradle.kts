@@ -6,8 +6,8 @@ plugins {
   alias(libs.plugins.hilt.android)
 }
 
-val appVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 112
-val appVersionName = (project.findProperty("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.12"
+val appVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 113
+val appVersionName = (project.findProperty("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.13"
 
 val envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val envKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
