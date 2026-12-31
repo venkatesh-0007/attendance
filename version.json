@@ -1,9 +1,9 @@
 {
-  "versionCode": 112,
-  "versionName": "1.12",
-  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.12/Attendance-v1.12-release.apk",
-  "sha256": "f02883ed6e594bd93f1e418ce2ca40e717617ef012c49d83f654cd2ab5cc2717",
+  "versionCode": 113,
+  "versionName": "1.13",
+  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.13/Attendance-v1.13-release.apk",
+  "sha256": "a580a6369c1faddb3bbdfa9e4bb4318e5037a7c904ee93a328665aa8e74b6291",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "- v1.12: Keep RoomDatabase WorkDatabase_Impl constructors for WorkManager under R8\n- chore(release): update version.json for v1.11"
+  "releaseNotes": "- chore(release): bump default version to v1.13\n- feat(widget): replace loading preview with box layouts for all widgets\n- feat(widget): add monochrome preview colors and box drawables\n- fix(accounts): activate newly added user and sync ViewModels\n- fix(accounts): expose reactive savedAccounts flow in repository\n- chore(release): update version.json for v1.12"
 }
