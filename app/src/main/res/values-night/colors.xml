@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_preview_surface">#FF09090B</color>
+    <color name="widget_preview_card">#FF18181B</color>
+    <color name="widget_preview_box">#FF27272A</color>
+    <color name="widget_preview_box_strong">#FF3F3F46</color>
+    <color name="widget_preview_border">#FF27272A</color>
+</resources>
