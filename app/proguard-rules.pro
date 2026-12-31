@@ -9,6 +9,15 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
+# Keep UpdateManifest serializer
+-keep,includedescriptorclasses class com.attendance.app.update.**$$serializer { *; }
+-keepclassmembers class com.attendance.app.update.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.attendance.app.update.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
 # Keep Navigation3 @Serializable keys
 -keep,includedescriptorclasses class com.attendance.app.**$$serializer { *; }
 

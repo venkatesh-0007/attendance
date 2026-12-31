@@ -9,23 +9,30 @@ import java.util.Locale
 
 @Serializable
 data class AttendanceResponse(
+    @Serializable(with = FlexibleNullableStringSerializer::class)
     @SerialName("student_name") val studentName: String? = null,
+    @Serializable(with = FlexibleNullableStringSerializer::class)
     @SerialName("roll_number") val rollNumber: String? = null,
     @SerialName("total_info") val totalInfo: TotalInfo? = null,
     @SerialName("subjectwise_summary") val subjectwiseSummary: List<SubjectSummary>? = null,
     @SerialName("attendance_table") val attendanceTable: AttendanceTable? = null,
     val timetable: List<TimetableDay>? = null,
     @SerialName("faculty_information") val facultyInformation: List<FacultyInfo>? = null,
+    @Serializable(with = FlexibleNullableStringSerializer::class)
     val error: String? = null
 ) {
-    val overallPercentage: Double
-        get() = totalInfo?.totalPercentage?.replace("%", "")?.toDoubleOrNull() ?: 0.0
-
     val attendedCount: Int
-        get() = totalInfo?.totalAttended ?: 0
+        get() = totalInfo?.totalAttended ?: subjectwiseSummary?.sumOf { it.attended } ?: 0
 
     val heldCount: Int
-        get() = totalInfo?.totalHeld ?: 0
+        get() = totalInfo?.totalHeld ?: subjectwiseSummary?.sumOf { it.held } ?: 0
+
+    val overallPercentage: Double
+        get() {
+            val fromTotal = totalInfo?.totalPercentage?.replace("%", "")?.trim()?.toDoubleOrNull()
+            if (fromTotal != null) return fromTotal
+            return if (heldCount > 0) (attendedCount.toDouble() / heldCount.toDouble()) * 100.0 else 0.0
+        }
 
     @kotlinx.serialization.Transient
     private var _cachedCleanTable: CleanTable? = null
@@ -196,6 +203,10 @@ data class AttendanceResponse(
         return countSummary.presents to countSummary.absents
     }
 
+    fun getDayGridDetails(dateStr: String): GridDayAttendance? {
+        return getTodayGridAttendance(dateStr)
+    }
+
     fun getTodayStatusString(todayDateStr: String = ""): String {
         val timeline = getTodayAttendanceTimeline(todayDateStr)
         return timeline.joinToString("") { status ->
@@ -220,8 +231,8 @@ data class AttendanceResponse(
             else -> OverallAttendanceStatus.CRITICAL
         }
 
-        val attended = totalInfo?.totalAttended ?: 0
-        val held = totalInfo?.totalHeld ?: 0
+        val attended = attendedCount
+        val held = heldCount
 
         val targetFactor = targetThreshold / 100.0
         val calculatedCanSkip = if (held > 0 && percentage >= targetThreshold) {
@@ -279,24 +290,31 @@ data class AttendanceResponse(
     fun calculateSimulation(
         leaveDates: Set<Long>,
         holidayDates: Set<Long>,
-        targetThreshold: Double = 75.0
+        targetThreshold: Double = 75.0,
+        additionalSkippedPeriods: Int = 0,
+        additionalAttendedPeriods: Int = 0
     ): SimulationResult {
-        val curAttended = totalInfo?.totalAttended ?: 0
-        val curHeld = totalInfo?.totalHeld ?: 0
+        val curAttended = attendedCount
+        val curHeld = heldCount
         val curPct = overallPercentage
 
         var additionalLeaveHeld = 0
 
-        leaveDates.forEach { millis ->
-            val date = Date(millis)
-            val dayOfWeek = SimpleDateFormat("EEEE", Locale.US).format(date)
-            val dayTt = timetable?.firstOrNull { it.day.equals(dayOfWeek, ignoreCase = true) }
-            val periodCount = dayTt?.classes?.size ?: 6
-            additionalLeaveHeld += periodCount
-        }
+        leaveDates
+            .filterNot { it in holidayDates }
+            .forEach { millis ->
+                val date = Date(millis)
+                val dayOfWeek = SimpleDateFormat("EEEE", Locale.US).format(date)
+                val dayTt = timetable?.firstOrNull { it.day.equals(dayOfWeek, ignoreCase = true) }
+                val periodCount = dayTt?.classes?.size ?: 6
+                additionalLeaveHeld += periodCount
+            }
 
-        val simAttended = curAttended
-        val simHeld = curHeld + additionalLeaveHeld
+        val extraAttended = additionalAttendedPeriods.coerceAtLeast(0)
+        val extraSkipped = additionalSkippedPeriods.coerceAtLeast(0)
+
+        val simAttended = curAttended + extraAttended
+        val simHeld = curHeld + additionalLeaveHeld + extraAttended + extraSkipped
         val simPct = if (simHeld > 0) (simAttended.toDouble() / simHeld.toDouble()) * 100.0 else curPct
 
         val targetFactor = targetThreshold / 100.0

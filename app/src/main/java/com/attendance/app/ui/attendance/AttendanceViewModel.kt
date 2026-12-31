@@ -1,5 +1,6 @@
 package com.attendance.app.ui.attendance
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
@@ -39,6 +40,9 @@ class AttendanceViewModel @Inject constructor(
     val simulatedLeaves = mutableStateListOf<Long>()
     val simulatedHolidays = mutableStateListOf<Long>()
 
+    var additionalSkippedPeriods = mutableIntStateOf(0)
+        private set
+
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
     }
@@ -66,9 +70,20 @@ class AttendanceViewModel @Inject constructor(
         simulatedHolidays.remove(millis)
     }
 
+    fun incrementSkippedPeriods() {
+        additionalSkippedPeriods.intValue += 1
+    }
+
+    fun decrementSkippedPeriods() {
+        if (additionalSkippedPeriods.intValue > 0) {
+            additionalSkippedPeriods.intValue -= 1
+        }
+    }
+
     fun resetSimulation() {
         simulatedLeaves.clear()
         simulatedHolidays.clear()
+        additionalSkippedPeriods.intValue = 0
     }
 
     enum class SortOrder {

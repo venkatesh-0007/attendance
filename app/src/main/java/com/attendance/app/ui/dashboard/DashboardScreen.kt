@@ -1,5 +1,11 @@
 package com.attendance.app.ui.dashboard
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,8 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -23,14 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.ui.dashboard.components.GlassMenuCard
+import com.attendance.app.ui.dashboard.components.LiquidGlassCard
 import com.attendance.app.ui.dashboard.components.PresentAttendanceGlassCard
 import com.attendance.app.ui.dashboard.components.SafeToSkipGlassCard
 import com.attendance.app.ui.dashboard.components.TodayAttendanceGlassCard
@@ -48,14 +61,35 @@ fun DashboardScreen(
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val attendanceState by viewModel.attendance.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val refreshError by viewModel.refreshError.collectAsState()
     val lastUpdated by viewModel.lastUpdated.collectAsState()
+    val savedAccounts by viewModel.savedAccounts.collectAsState()
+    val currentAccount by viewModel.currentAccount.collectAsState()
     val palette = LocalAppPalette.current
     val accent = palette.accent
     val currentAccountName by viewModel.currentAccountName.collectAsState()
 
     val scrollState = rememberScrollState()
+    var showAccountSwitcher by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "RefreshRotation")
     val rotation by infiniteTransition.animateFloat(
@@ -94,35 +128,93 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f, fill = false)
-                ) {
-                    Text(
-                        text = studentDisplayName,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = (-0.3).sp,
-                        color = palette.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Box(modifier = Modifier.weight(1f, fill = false)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(enabled = savedAccounts.size > 1) {
+                                showAccountSwitcher = true
+                            }
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = studentDisplayName,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = (-0.3).sp,
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
 
-                    if (cleanRoll.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.pillBg)
-                                .border(0.5.dp, palette.pillBorder, RoundedCornerShape(7.dp))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = cleanRoll,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                color = palette.textSecondary
+                        if (cleanRoll.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(palette.pillBg)
+                                    .border(0.5.dp, palette.pillBorder, RoundedCornerShape(7.dp))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = cleanRoll,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = palette.textSecondary
+                                )
+                            }
+                        }
+
+                        if (savedAccounts.size > 1) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = "Switch Account",
+                                tint = palette.textSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    DropdownMenu(
+                        expanded = showAccountSwitcher,
+                        onDismissRequest = { showAccountSwitcher = false },
+                        modifier = Modifier.background(palette.surfaceVariant)
+                    ) {
+                        savedAccounts.forEach { account ->
+                            val isSelected = account.studentId == currentAccount?.studentId
+                            DropdownMenuItem(
+                                text = {
+                                    Column {
+                                        Text(
+                                            text = account.displayName,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = palette.textPrimary
+                                        )
+                                        Text(
+                                            text = account.studentId,
+                                            fontSize = 11.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = palette.textSecondary
+                                        )
+                                    }
+                                },
+                                trailingIcon = {
+                                    if (isSelected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = "Active",
+                                            tint = accent,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    showAccountSwitcher = false
+                                    viewModel.switchAccount(account.studentId)
+                                }
                             )
                         }
                     }
@@ -186,28 +278,110 @@ fun DashboardScreen(
             }
 
             val currentData = attendanceState
-            if (currentData == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(260.dp),
-                    contentAlignment = Alignment.Center
+
+            AnimatedVisibility(visible = currentData != null && !refreshError.isNullOrBlank()) {
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    backgroundColor = palette.critical.copy(alpha = 0.10f),
+                    borderBrush = Brush.linearGradient(
+                        listOf(palette.critical.copy(alpha = 0.4f), palette.critical.copy(alpha = 0.15f))
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CircularProgressIndicator(
-                            color = accent,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(34.dp)
+                        Icon(
+                            imageVector = Icons.Default.CloudOff,
+                            contentDescription = null,
+                            tint = palette.critical,
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Fetching attendance data...",
-                            fontSize = 13.5.sp,
+                            text = refreshError ?: "Offline — showing cached data",
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = palette.textSecondary
+                            color = palette.textPrimary,
+                            modifier = Modifier.weight(1f)
                         )
+                        TextButton(
+                            onClick = { viewModel.refresh() },
+                            enabled = !isRefreshing,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Retry", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent)
+                        }
+                    }
+                }
+            }
+
+            if (currentData == null) {
+                if (isRefreshing || refreshError.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(260.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = accent,
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Text(
+                                text = "Fetching attendance data...",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = palette.textSecondary
+                            )
+                        }
+                    }
+                } else {
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(22.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CloudOff,
+                                contentDescription = null,
+                                tint = palette.critical,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Text(
+                                text = "Unable to Load Attendance",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.textPrimary
+                            )
+                            Text(
+                                text = refreshError ?: "Please check your internet connection and try again.",
+                                fontSize = 13.sp,
+                                color = palette.textSecondary,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = { viewModel.refresh() },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = accent,
+                                    contentColor = palette.onAccent
+                                )
+                            ) {
+                                Text("Try Again", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             } else {
@@ -300,7 +474,7 @@ fun DashboardScreen(
                     ) {
                         GlassMenuCard(
                             title = "Settings",
-                            description = "Preferences & threshold",
+                            description = "Preferences & updates",
                             icon = Icons.Default.Settings,
                             iconTint = palette.textPrimary,
                             iconBgColor = palette.pillBg,

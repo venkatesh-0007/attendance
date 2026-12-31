@@ -29,7 +29,9 @@ object PdfExporter {
         }
         val chooser = Intent.createChooser(intent, "Share Attendance Report PDF")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+        runCatching {
+            context.startActivity(chooser)
+        }
     }
 
     private fun generatePdfFile(context: Context, attendance: AttendanceResponse): File? {

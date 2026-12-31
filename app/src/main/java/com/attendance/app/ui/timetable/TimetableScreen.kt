@@ -185,17 +185,35 @@ fun TimetableScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(140.dp)
+                                .defaultMinSize(minHeight = 140.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(palette.surface)
-                                .border(1.dp, palette.hairlineBorder, RoundedCornerShape(20.dp)),
+                                .border(1.dp, palette.hairlineBorder, RoundedCornerShape(20.dp))
+                                .padding(20.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "No classes scheduled for $selectedDay.",
-                                fontSize = 13.5.sp,
-                                color = palette.textSecondary
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = if (timetableData.isEmpty()) {
+                                        "Timetable data unavailable"
+                                    } else {
+                                        "No classes scheduled for $selectedDay."
+                                    },
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textPrimary
+                                )
+                                if (timetableData.isEmpty()) {
+                                    Text(
+                                        text = "Your college portal response did not include a weekly timetable yet.",
+                                        fontSize = 12.sp,
+                                        color = palette.textSecondary
+                                    )
+                                }
+                            }
                         }
                     }
                 } else {

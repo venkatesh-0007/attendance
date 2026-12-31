@@ -6,8 +6,18 @@ plugins {
   alias(libs.plugins.hilt.android)
 }
 
-val appVersionCode = 109
-val appVersionName = "1.9"
+val appVersionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 110
+val appVersionName = (project.findProperty("versionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.10"
+
+val envKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+val envKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val envKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val envKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val hasReleaseSigning = !envKeystorePath.isNullOrBlank() &&
+    !envKeystorePassword.isNullOrBlank() &&
+    !envKeyAlias.isNullOrBlank() &&
+    !envKeyPassword.isNullOrBlank() &&
+    file(envKeystorePath).exists()
 
 android {
     namespace = "com.attendance.app"
@@ -20,11 +30,25 @@ android {
         versionName = appVersionName
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(envKeystorePath!!)
+                storePassword = envKeystorePassword
+                keyAlias = envKeyAlias
+                keyPassword = envKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
@@ -34,7 +58,7 @@ android {
     buildFeatures {
       compose = true
       aidl = false
-      buildConfig = false
+      buildConfig = true
       shaders = false
     }
 
@@ -52,6 +76,7 @@ kotlin {
 val releasesDir = file("/Users/venkatesh/Documents/Projects/Releases")
 
 tasks.register<Copy>("copyApkToReleases") {
+    onlyIf { System.getenv("CI") == null }
     from(layout.buildDirectory.dir("outputs/apk/debug"))
     include("*.apk")
     into(releasesDir)
@@ -59,6 +84,7 @@ tasks.register<Copy>("copyApkToReleases") {
 }
 
 tasks.register<Copy>("copyApkToReleasesDefault") {
+    onlyIf { System.getenv("CI") == null }
     from(layout.buildDirectory.dir("outputs/apk/debug"))
     include("*.apk")
     into(releasesDir)
@@ -68,9 +94,6 @@ tasks.register<Copy>("copyApkToReleasesDefault") {
 afterEvaluate {
     tasks.findByName("assembleDebug")?.finalizedBy("copyApkToReleases", "copyApkToReleasesDefault")
 }
-
-
-
 
 dependencies {
   val composeBom = platform(libs.androidx.compose.bom)

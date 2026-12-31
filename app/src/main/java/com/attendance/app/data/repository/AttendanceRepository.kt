@@ -1,6 +1,8 @@
 package com.attendance.app.data.repository
 
-import com.attendance.app.data.api.AttendanceApi
+import android.content.Context
+import com.attendance.app.data.api.AttendanceDataSource
+import com.attendance.app.data.api.AttendanceParser
 import com.attendance.app.data.local.SecurePreferences
 import com.attendance.app.data.model.AttendanceResponse
 import com.attendance.app.data.model.UserAccount
@@ -12,14 +14,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 class AttendanceRepository(
-    private val api: AttendanceApi,
+    private val dataSource: AttendanceDataSource,
     private val prefs: SecurePreferences,
     private val json: Json,
-    private val context: android.content.Context? = null
+    private val context: Context? = null
 ) {
     private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -61,21 +63,17 @@ class AttendanceRepository(
         updateStateFlows(studentId)
         val cachedJson = prefs.getAttendanceCache(studentId)
         if (!cachedJson.isNullOrBlank()) {
-            try {
+            runCatching {
                 _attendance.value = json.decodeFromString<AttendanceResponse>(cachedJson)
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
         }
     }
 
     fun getSavedAccounts(): List<UserAccount> {
         val jsonStr = prefs.accountsJson ?: return emptyList()
-        return try {
+        return runCatching {
             json.decodeFromString(ListSerializer(UserAccount.serializer()), jsonStr)
-        } catch (e: Exception) {
-            emptyList()
-        }
+        }.getOrDefault(emptyList())
     }
 
     private fun saveAccounts(accounts: List<UserAccount>) {
@@ -87,10 +85,11 @@ class AttendanceRepository(
     fun switchAccount(studentId: String) {
         val accounts = getSavedAccounts()
         val account = accounts.find { it.studentId == studentId } ?: return
-        
+
         prefs.studentId = account.studentId
         prefs.password = account.password
-        _attendance.value = null // Clear current state to force reload from new cache
+        _attendance.value = null
+        _refreshError.value = null
         loadCachedData()
         context?.let { ctx ->
             repoScope.launch {
@@ -104,9 +103,14 @@ class AttendanceRepository(
         accounts.removeAll { it.studentId == studentId }
         saveAccounts(accounts)
         prefs.removeAccountData(studentId)
-        
+
         if (prefs.studentId == studentId) {
-            logout()
+            val nextAccount = accounts.firstOrNull()
+            if (nextAccount != null) {
+                switchAccount(nextAccount.studentId)
+            } else {
+                logout()
+            }
         } else {
             updateStateFlows(prefs.studentId)
         }
@@ -117,7 +121,7 @@ class AttendanceRepository(
         val idx = accounts.indexOfFirst { it.studentId == studentId }
         if (idx != -1) {
             val account = accounts[idx]
-            accounts[idx] = account.copy(customName = customName.ifBlank { null })
+            accounts[idx] = account.copy(customName = customName.trim().ifBlank { null })
             saveAccounts(accounts)
         }
     }
@@ -125,95 +129,95 @@ class AttendanceRepository(
     suspend fun fetchAttendance(
         studentId: String,
         password: String,
-        makeActive: Boolean = (prefs.studentId == studentId || prefs.studentId.isNullOrBlank())
-    ): Result<AttendanceResponse> =
-        withContext(Dispatchers.IO) {
-            val shouldMakeActive = makeActive || (prefs.studentId == studentId)
-            if (shouldMakeActive) {
-                _isRefreshing.value = true
-                _refreshError.value = null
+        makeActive: Boolean = (prefs.studentId == studentId.trim() || prefs.studentId.isNullOrBlank())
+    ): Result<AttendanceResponse> = withContext(Dispatchers.IO) {
+        val cleanId = studentId.trim()
+        val shouldMakeActive = makeActive || (prefs.studentId == cleanId)
+        if (shouldMakeActive) {
+            _isRefreshing.value = true
+            _refreshError.value = null
+        }
+
+        try {
+            val result = dataSource.fetchAttendance(cleanId, password)
+            val response = result.getOrElse { err ->
+                val safeMsg = AttendanceParser.sanitizeMessage(err.message)
+                if (shouldMakeActive) {
+                    _refreshError.value = safeMsg
+                }
+                return@withContext Result.failure(Exception(safeMsg))
             }
 
-            try {
-                val rawResponse = api.getAttendance(studentId, password)
-                
-                val actualJson = try {
-                    json.decodeFromString<String>(rawResponse)
-                } catch (_: Exception) {
-                    rawResponse
-                }
+            // Update saved accounts list
+            val accounts = getSavedAccounts().toMutableList()
+            val existingIdx = accounts.indexOfFirst { it.studentId == cleanId }
+            val existingCustomName = if (existingIdx != -1) accounts[existingIdx].customName else null
+            val name = response.studentName?.takeIf { it.isNotBlank() }
+                ?: response.rollNumber?.trim()?.trimStart(':')?.trim()?.takeIf { it.isNotBlank() }
+            val newAccount = UserAccount(
+                studentId = cleanId,
+                password = password,
+                studentName = name,
+                customName = existingCustomName
+            )
+            if (existingIdx != -1) {
+                accounts[existingIdx] = newAccount
+            } else {
+                accounts.add(newAccount)
+            }
+            saveAccounts(accounts)
 
-                val response = json.decodeFromString<AttendanceResponse>(actualJson)
+            // Save to encrypted preferences
+            val jsonStr = json.encodeToString(AttendanceResponse.serializer(), response)
+            val now = System.currentTimeMillis()
+            prefs.setAttendanceCache(cleanId, jsonStr)
+            prefs.setLastUpdated(cleanId, now)
 
-                if (response.error != null) {
-                    val err = Exception(response.error)
-                    if (shouldMakeActive) _refreshError.value = response.error
-                    Result.failure(err)
-                } else if (response.totalInfo == null && response.subjectwiseSummary == null) {
-                    val err = Exception("Invalid API response format")
-                    if (shouldMakeActive) _refreshError.value = "Invalid API response format"
-                    Result.failure(err)
-                } else {
-                    // Update saved accounts list
-                    val accounts = getSavedAccounts().toMutableList()
-                    val existingIdx = accounts.indexOfFirst { it.studentId == studentId }
-                    val existingCustomName = if (existingIdx != -1) accounts[existingIdx].customName else null
-                    val name = response.studentName ?: response.rollNumber
-                    val newAccount = UserAccount(
-                        studentId = studentId,
-                        password = password,
-                        studentName = name,
-                        customName = existingCustomName
-                    )
-                    if (existingIdx != -1) {
-                        accounts[existingIdx] = newAccount
-                    } else {
-                        accounts.add(newAccount)
-                    }
-                    saveAccounts(accounts)
+            if (shouldMakeActive) {
+                prefs.studentId = cleanId
+                prefs.password = password
+                _attendance.value = response
+                _lastUpdated.value = now
+                _refreshError.value = null
+                updateStateFlows(cleanId)
+            }
 
-                    // Save to secure preferences
-                    val jsonStr = json.encodeToString(AttendanceResponse.serializer(), response)
-                    val now = System.currentTimeMillis()
-                    prefs.setAttendanceCache(studentId, jsonStr)
-                    prefs.setLastUpdated(studentId, now)
+            context?.let { ctx ->
+                com.attendance.app.widget.WidgetUpdater.updateAll(ctx)
+            }
 
-                    if (shouldMakeActive) {
-                        prefs.studentId = studentId
-                        prefs.password = password
-                        _attendance.value = response
-                        _lastUpdated.value = now
-                        _refreshError.value = null
-                        updateStateFlows(studentId)
-                    }
-
-                    context?.let { ctx ->
-                        com.attendance.app.widget.WidgetUpdater.updateAll(ctx)
-                    }
-
-                    Result.success(response)
-                }
-            } catch (e: Exception) {
-                if (shouldMakeActive) {
-                    _refreshError.value = e.localizedMessage ?: "Failed to refresh attendance"
-                }
-                Result.failure(e)
-            } finally {
-                if (shouldMakeActive) {
-                    _isRefreshing.value = false
-                }
+            Result.success(response)
+        } catch (e: Exception) {
+            val safeMsg = AttendanceParser.sanitizeMessage(e.message)
+            if (shouldMakeActive) {
+                _refreshError.value = safeMsg
+            }
+            Result.failure(Exception(safeMsg))
+        } finally {
+            if (shouldMakeActive) {
+                _isRefreshing.value = false
             }
         }
+    }
 
     fun logout() {
         prefs.clearCredentials()
         _attendance.value = null
+        _refreshError.value = null
         updateStateFlows(null)
+    }
+
+    fun logoutAll() {
+        val accounts = getSavedAccounts()
+        accounts.forEach { prefs.removeAccountData(it.studentId) }
+        prefs.accountsJson = null
+        logout()
     }
 
     fun clearCache() {
         val studentId = prefs.studentId ?: return
         prefs.removeAccountData(studentId)
         _attendance.value = null
+        _lastUpdated.value = 0L
     }
 }

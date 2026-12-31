@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import com.attendance.app.data.local.SecurePreferences
 import com.attendance.app.data.repository.AttendanceRepository
 import com.attendance.app.theme.AttendanceTheme
+import com.attendance.app.update.UpdateManager
+import com.attendance.app.update.UpdateOverlay
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -28,6 +31,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var prefs: SecurePreferences
 
+    @Inject
+    lateinit var updateManager: UpdateManager
+
     private var targetScreenState by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +41,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         handleWidgetIntent(intent)
+        updateManager.checkForUpdates(force = false)
 
         setContent {
             var darkModeSetting by remember { mutableStateOf(prefs.darkMode) }
@@ -86,7 +93,10 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    MainNavigation(initialTarget = targetScreenState)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        MainNavigation(initialTarget = targetScreenState)
+                        UpdateOverlay(updateManager = updateManager)
+                    }
                 }
             }
         }

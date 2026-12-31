@@ -4,13 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,17 +24,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.attendance.app.data.model.AttendanceStatus
+import com.attendance.app.data.model.TodayGridSubjectRecord
 import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.ui.attendance.AttendanceViewModel
 import com.attendance.app.ui.dashboard.components.LiquidGlassCard
 import com.attendance.app.util.PdfExporter
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Calendar
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,27 +53,64 @@ fun AttendanceCalendarScreen(
     val palette = LocalAppPalette.current
     val accent = palette.accent
 
-    val calendar = remember { Calendar.getInstance() }
-    val currentMonthName = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(calendar.time) }
+    var monthOffset by remember { mutableIntStateOf(0) }
 
-    val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
-    val monthCalendar = remember(calendar, attendanceState) {
-        val list = mutableListOf<CalendarDayInfo>()
-        val calCopy = calendar.clone() as Calendar
+    val activeCalendar = remember(monthOffset) {
+        (Calendar.getInstance().clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            add(Calendar.MONTH, monthOffset)
+        }
+    }
+
+    val currentMonthName = remember(activeCalendar) {
+        SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(activeCalendar.time)
+    }
+
+    val calendarGridItems = remember(activeCalendar, attendanceState) {
+        val list = mutableListOf<CalendarCellItem>()
+        val calCopy = activeCalendar.clone() as Calendar
         val currentMonth = calCopy.get(Calendar.MONTH)
         val currentYear = calCopy.get(Calendar.YEAR)
+        val daysInMonth = calCopy.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+        // Monday = 0 .. Sunday = 6
+        val firstDayOfWeek = calCopy.get(Calendar.DAY_OF_WEEK)
+        val leadingEmpty = (firstDayOfWeek - Calendar.MONDAY + 7) % 7
+        repeat(leadingEmpty) { idx ->
+            list.add(CalendarCellItem.Placeholder("empty_$idx"))
+        }
 
         for (day in 1..daysInMonth) {
-            calCopy.set(currentYear, currentMonth, day)
             val dateStr = String.format(Locale.US, "%02d/%02d", day, currentMonth + 1)
-            val (presents, absents) = attendanceState?.getTodaySummary(dateStr) ?: (0 to 0)
+            val details = attendanceState?.getDayGridDetails(dateStr)
+            val timeline = details?.timeline ?: emptyList()
+            val presents = details?.presentCount ?: 0
+            val absents = details?.absentCount ?: 0
+            val holidays = timeline.count { it == AttendanceStatus.HOLIDAY }
+            val leaves = timeline.count { it == AttendanceStatus.LEAVE }
 
             val status = when {
-                presents > 0 && absents == 0 -> DayStatus.ALL_PRESENT
                 absents > 0 -> DayStatus.HAS_ABSENT
+                presents > 0 -> DayStatus.ALL_PRESENT
+                leaves > 0 -> DayStatus.LEAVE
+                holidays > 0 -> DayStatus.HOLIDAY
                 else -> DayStatus.NO_CLASSES
             }
-            list.add(CalendarDayInfo(day, dateStr, status, presents, absents))
+
+            list.add(
+                CalendarCellItem.Day(
+                    CalendarDayInfo(
+                        dayNumber = day,
+                        dateStr = dateStr,
+                        status = status,
+                        presents = presents,
+                        absents = absents,
+                        holidays = holidays,
+                        leaves = leaves,
+                        records = details?.records ?: emptyList()
+                    )
+                )
+            )
         }
         list
     }
@@ -130,26 +176,65 @@ fun AttendanceCalendarScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 LiquidGlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(14.dp)
+                    contentPadding = PaddingValues(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = currentMonthName,
-                            fontSize = 16.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = palette.textPrimary
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LegendBadge("Present", palette.positive, palette.textSecondary)
-                            LegendBadge("Absent", palette.critical, palette.textSecondary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.pillBg)
+                                    .clickable { monthOffset -= 1 },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                    contentDescription = "Previous Month",
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+
+                            Text(
+                                text = currentMonthName,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.textPrimary
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.pillBg)
+                                    .clickable { monthOffset += 1 },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = "Next Month",
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            LegendBadge("P", palette.positive, palette.textSecondary)
+                            LegendBadge("A", palette.critical, palette.textSecondary)
+                            LegendBadge("H/L", accent, palette.textSecondary)
                         }
                     }
                 }
@@ -174,8 +259,22 @@ fun AttendanceCalendarScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(monthCalendar, key = { it.dayNumber }) { dayInfo ->
-                        CalendarDayCell(dayInfo = dayInfo, onClick = { selectedDayInfo = dayInfo })
+                    items(
+                        items = calendarGridItems,
+                        key = { item ->
+                            when (item) {
+                                is CalendarCellItem.Placeholder -> item.id
+                                is CalendarCellItem.Day -> "day_${item.info.dateStr}"
+                            }
+                        }
+                    ) { item ->
+                        when (item) {
+                            is CalendarCellItem.Placeholder -> Spacer(modifier = Modifier.aspectRatio(1f))
+                            is CalendarCellItem.Day -> CalendarDayCell(
+                                dayInfo = item.info,
+                                onClick = { selectedDayInfo = item.info }
+                            )
+                        }
                     }
                 }
             }
@@ -221,20 +320,78 @@ fun AttendanceCalendarScreen(
                             color = if (info.absents > 0) palette.critical else palette.textMuted
                         )
                     }
+                    if (info.holidays > 0 || info.leaves > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Holiday / Leave:", fontSize = 13.5.sp, color = palette.textSecondary)
+                            Text(
+                                "${info.holidays}H / ${info.leaves}L",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accent
+                            )
+                        }
+                    }
+
+                    if (info.records.isNotEmpty()) {
+                        HorizontalDivider(color = palette.hairlineBorder, thickness = 0.5.dp)
+                        LazyColumn(
+                            modifier = Modifier.heightIn(max = 200.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(info.records) { rec ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = rec.subjectName,
+                                        fontSize = 12.sp,
+                                        color = palette.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = rec.statusString.uppercase(),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = when (rec.status) {
+                                            AttendanceStatus.PRESENT -> palette.positive
+                                            AttendanceStatus.ABSENT -> palette.critical
+                                            else -> accent
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         )
     }
 }
 
-enum class DayStatus { ALL_PRESENT, HAS_ABSENT, NO_CLASSES }
+sealed interface CalendarCellItem {
+    data class Placeholder(val id: String) : CalendarCellItem
+    data class Day(val info: CalendarDayInfo) : CalendarCellItem
+}
+
+enum class DayStatus { ALL_PRESENT, HAS_ABSENT, HOLIDAY, LEAVE, NO_CLASSES }
 
 data class CalendarDayInfo(
     val dayNumber: Int,
     val dateStr: String,
     val status: DayStatus,
     val presents: Int,
-    val absents: Int
+    val absents: Int,
+    val holidays: Int = 0,
+    val leaves: Int = 0,
+    val records: List<TodayGridSubjectRecord> = emptyList()
 )
 
 @Composable
@@ -243,6 +400,7 @@ fun CalendarDayCell(dayInfo: CalendarDayInfo, onClick: () -> Unit) {
     val dotColor = when (dayInfo.status) {
         DayStatus.ALL_PRESENT -> palette.positive
         DayStatus.HAS_ABSENT -> palette.critical
+        DayStatus.HOLIDAY, DayStatus.LEAVE -> palette.accent
         DayStatus.NO_CLASSES -> palette.textMuted.copy(alpha = 0.25f)
     }
 
@@ -292,7 +450,7 @@ fun LegendBadge(label: String, color: Color, labelColor: Color) {
         )
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             color = labelColor
         )

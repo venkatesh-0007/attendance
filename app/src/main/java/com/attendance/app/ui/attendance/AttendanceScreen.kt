@@ -158,11 +158,19 @@ fun AttendanceScreen(
             ) {
                 val simulatedLeaves = viewModel.simulatedLeaves
                 val simulatedHolidays = viewModel.simulatedHolidays
-                val simResult = remember(attendanceState, simulatedLeaves.toList(), simulatedHolidays.toList(), threshold) {
+                val additionalSkipped by viewModel.additionalSkippedPeriods
+                val simResult = remember(
+                    attendanceState,
+                    simulatedLeaves.toList(),
+                    simulatedHolidays.toList(),
+                    additionalSkipped,
+                    threshold
+                ) {
                     attendanceState?.calculateSimulation(
                         leaveDates = simulatedLeaves.toSet(),
                         holidayDates = simulatedHolidays.toSet(),
-                        targetThreshold = threshold.toDouble()
+                        targetThreshold = threshold.toDouble(),
+                        additionalSkippedPeriods = additionalSkipped
                     )
                 }
 
@@ -173,15 +181,27 @@ fun AttendanceScreen(
                     DatePickerDialog(
                         onDismissRequest = { showDatePicker = false },
                         confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    datePickerState.selectedDateMillis?.let { millis ->
-                                        viewModel.addSimulatedLeave(millis)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    onClick = {
+                                        datePickerState.selectedDateMillis?.let { millis ->
+                                            viewModel.addSimulatedHoliday(millis)
+                                        }
+                                        showDatePicker = false
                                     }
-                                    showDatePicker = false
+                                ) {
+                                    Text("Holiday", color = palette.textPrimary, fontWeight = FontWeight.Bold)
                                 }
-                            ) {
-                                Text("Mark Leave", color = accent, fontWeight = FontWeight.Bold)
+                                TextButton(
+                                    onClick = {
+                                        datePickerState.selectedDateMillis?.let { millis ->
+                                            viewModel.addSimulatedLeave(millis)
+                                        }
+                                        showDatePicker = false
+                                    }
+                                ) {
+                                    Text("Mark Leave", color = accent, fontWeight = FontWeight.Bold)
+                                }
                             }
                         },
                         dismissButton = {
@@ -198,8 +218,12 @@ fun AttendanceScreen(
                     AttendanceSimulatorCard(
                         simResult = simResult,
                         simulatedLeaves = simulatedLeaves,
+                        simulatedHolidays = simulatedHolidays,
+                        additionalSkippedPeriods = additionalSkipped,
                         onAddLeaveClick = { showDatePicker = true },
                         onRemoveDate = { viewModel.removeSimulatedDate(it) },
+                        onIncrementSkipped = { viewModel.incrementSkippedPeriods() },
+                        onDecrementSkipped = { viewModel.decrementSkippedPeriods() },
                         onResetClick = { viewModel.resetSimulation() },
                         threshold = threshold.toDouble(),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)

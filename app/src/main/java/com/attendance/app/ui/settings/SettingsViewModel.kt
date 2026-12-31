@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.attendance.app.data.local.SecurePreferences
 import com.attendance.app.data.repository.AttendanceRepository
+import com.attendance.app.update.UpdateManager
+import com.attendance.app.update.UpdateState
 import com.attendance.app.worker.SyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +20,17 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: AttendanceRepository,
-    private val prefs: SecurePreferences
+    private val prefs: SecurePreferences,
+    private val updateManager: UpdateManager
 ) : ViewModel() {
+
+    val updateState: StateFlow<UpdateState> = updateManager.state
+    val installedVersionName: String get() = updateManager.installedVersionName
+    val installedVersionCode: Int get() = updateManager.installedVersionCode
+
+    fun checkForUpdates() {
+        updateManager.checkForUpdates(force = true)
+    }
 
     var darkMode by mutableStateOf(prefs.darkMode)
         private set
@@ -91,10 +102,8 @@ class SettingsViewModel @Inject constructor(
 
     private fun refreshWidgets(context: Context) {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
+            runCatching {
                 com.attendance.app.widget.WidgetUpdater.updateAll(context)
-            } catch (e: Exception) {
-                e.printStackTrace()
             }
         }
     }
@@ -126,7 +135,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun logout() {
-        repository.logout()
+        repository.logoutAll()
     }
 
     fun clearCache() {

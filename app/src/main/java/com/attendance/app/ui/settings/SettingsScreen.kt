@@ -29,6 +29,7 @@ import com.attendance.app.theme.AppAccentPresets
 import com.attendance.app.theme.LocalAppPalette
 import com.attendance.app.theme.accentContentColor
 import com.attendance.app.ui.dashboard.components.LiquidGlassCard
+import com.attendance.app.update.UpdateState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -444,7 +445,69 @@ fun SettingsScreen(
                     }
                 }
 
-                // 6. SYSTEM MAINTENANCE
+                // 6. APP UPDATES
+                item {
+                    val updateState by viewModel.updateState.collectAsState()
+                    val isChecking = updateState is UpdateState.Checking
+                    SectionHeader("App Updates")
+                    LiquidGlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Version ${viewModel.installedVersionName} (${viewModel.installedVersionCode})",
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textPrimary
+                                )
+                                val statusText = when (val st = updateState) {
+                                    is UpdateState.Checking -> "Checking GitHub Releases..."
+                                    is UpdateState.UpToDate -> "You are on the latest version"
+                                    is UpdateState.Available -> "Update v${st.manifest.versionName} available"
+                                    is UpdateState.Error -> st.message
+                                    else -> "Check for new signed releases"
+                                }
+                                Text(
+                                    text = statusText,
+                                    fontSize = 11.5.sp,
+                                    color = if (updateState is UpdateState.Error) palette.critical else palette.textSecondary
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(10.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(accent.copy(alpha = 0.14f))
+                                    .border(0.75.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                    .clickable(enabled = !isChecking) { viewModel.checkForUpdates() }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isChecking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = accent
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Check Now",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = accent
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 7. SYSTEM MAINTENANCE
                 item {
                     SectionHeader("Maintenance")
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

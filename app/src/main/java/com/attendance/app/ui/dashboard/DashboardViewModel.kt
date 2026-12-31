@@ -3,6 +3,7 @@ package com.attendance.app.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.attendance.app.data.local.SecurePreferences
+import com.attendance.app.data.model.UserAccount
 import com.attendance.app.data.repository.AttendanceRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,10 @@ class DashboardViewModel @Inject constructor(
     val isRefreshing: StateFlow<Boolean> = repository.isRefreshing
     val refreshError: StateFlow<String?> = repository.refreshError
     val lastUpdated: StateFlow<Long> = repository.lastUpdated
+    val currentAccount: StateFlow<UserAccount?> = repository.currentAccount
+
+    private val _savedAccounts = MutableStateFlow(repository.getSavedAccounts())
+    val savedAccounts: StateFlow<List<UserAccount>> = _savedAccounts.asStateFlow()
 
     val notificationThreshold: Int
         get() = prefs.notificationThreshold
@@ -35,12 +40,33 @@ class DashboardViewModel @Inject constructor(
         account?.displayName ?: attendance?.studentName ?: attendance?.rollNumber
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    init {
+        viewModelScope.launch {
+            repository.currentAccount.collect {
+                _savedAccounts.value = repository.getSavedAccounts()
+            }
+        }
+        // Automatically fetch if logged in with no cached data yet
+        if (attendance.value == null && prefs.hasCredentials && !isRefreshing.value) {
+            refresh()
+        }
+    }
+
     fun refresh() {
         val studentId = prefs.studentId ?: return
         val password = prefs.password ?: return
 
         viewModelScope.launch {
             repository.fetchAttendance(studentId, password)
+            _savedAccounts.value = repository.getSavedAccounts()
+        }
+    }
+
+    fun switchAccount(studentId: String) {
+        repository.switchAccount(studentId)
+        _savedAccounts.value = repository.getSavedAccounts()
+        if (attendance.value == null) {
+            refresh()
         }
     }
 }

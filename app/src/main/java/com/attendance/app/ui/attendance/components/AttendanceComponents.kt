@@ -9,11 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -46,6 +48,8 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
     val progressGradient = Brush.horizontalGradient(
         listOf(statusColor.copy(alpha = 0.8f), statusColor)
     )
+    val canSkip = subject.canSkipForThreshold(threshold.toDouble())
+    val needAttend = subject.needToAttendForThreshold(threshold.toDouble())
 
     val targetProgress = (percentage / 100f).coerceIn(0.0, 1.0).toFloat()
     val animatedProgress by animateFloatAsState(
@@ -109,7 +113,7 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
                     )
                 }
                 Text(
-                    text = subject.percentage,
+                    text = subject.displayPercentage,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = (-0.3).sp,
@@ -167,8 +171,14 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
                         .border(0.5.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
+                    val badgeText = when {
+                        isSafe && canSkip > 0 -> "Skip $canSkip"
+                        isSafe -> "On Track"
+                        needAttend > 0 -> "Need $needAttend"
+                        else -> "Low Attendance"
+                    }
                     Text(
-                        text = if (isSafe) "On Track" else "Low Attendance",
+                        text = badgeText,
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = statusColor
@@ -183,8 +193,12 @@ fun SubjectCard(subject: SubjectSummary, threshold: Int, onClick: () -> Unit) {
 fun AttendanceSimulatorCard(
     simResult: SimulationResult,
     simulatedLeaves: List<Long>,
+    simulatedHolidays: List<Long>,
+    additionalSkippedPeriods: Int,
     onAddLeaveClick: () -> Unit,
     onRemoveDate: (Long) -> Unit,
+    onIncrementSkipped: () -> Unit,
+    onDecrementSkipped: () -> Unit,
     onResetClick: () -> Unit,
     threshold: Double = 75.0,
     modifier: Modifier = Modifier
@@ -195,6 +209,7 @@ fun AttendanceSimulatorCard(
     val accent = palette.accent
     val statusColor = if (isSafe) palette.positive else palette.critical
     val shadowAlpha = if (palette.isDark) 0.45f else 0.08f
+    val hasChanges = simulatedLeaves.isNotEmpty() || simulatedHolidays.isNotEmpty() || additionalSkippedPeriods > 0
 
     Box(
         modifier = modifier
@@ -217,7 +232,7 @@ fun AttendanceSimulatorCard(
             .padding(16.dp)
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -251,7 +266,7 @@ fun AttendanceSimulatorCard(
                     )
                 }
 
-                if (simulatedLeaves.isNotEmpty()) {
+                if (hasChanges) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -291,7 +306,7 @@ fun AttendanceSimulatorCard(
                             color = statusColor
                         )
                         Text(
-                            text = if (simResult.simulatedCanSkip > 0) "Periods Can Skip" else "Classes Required",
+                            text = if (simResult.simulatedCanSkip > 0) "Safe to Skip" else "Classes Required",
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
@@ -315,7 +330,7 @@ fun AttendanceSimulatorCard(
                             color = statusColor
                         )
                         Text(
-                            text = if (simulatedLeaves.isEmpty()) "Current Attendance" else "Projected Attendance",
+                            text = if (!hasChanges) "Current Attendance" else "Projected Attendance",
                             fontSize = 11.sp,
                             color = palette.textSecondary
                         )
@@ -323,10 +338,72 @@ fun AttendanceSimulatorCard(
                 }
             }
 
-            if (simulatedLeaves.isNotEmpty()) {
+            // Quick period bunk stepper
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(palette.pillBg)
+                    .border(0.5.dp, palette.hairlineBorder, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Bunk Upcoming Periods",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(palette.surface)
+                            .border(0.5.dp, palette.pillBorder, CircleShape)
+                            .clickable(enabled = additionalSkippedPeriods > 0) { onDecrementSkipped() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Remove,
+                            contentDescription = "Decrease skipped periods",
+                            tint = if (additionalSkippedPeriods > 0) palette.textPrimary else palette.textMuted,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Text(
+                        text = "$additionalSkippedPeriods",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textPrimary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.14f))
+                            .border(0.5.dp, accent.copy(alpha = 0.35f), CircleShape)
+                            .clickable { onIncrementSkipped() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Increase skipped periods",
+                            tint = accent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+            }
+
+            if (simulatedLeaves.isNotEmpty() || simulatedHolidays.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Planned Leaves:",
+                        text = "Planned Dates:",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.textSecondary
@@ -336,33 +413,18 @@ fun AttendanceSimulatorCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         simulatedLeaves.forEach { millis ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(palette.pillBg)
-                                    .border(0.5.dp, palette.pillBorder, RoundedCornerShape(8.dp))
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = dateFormat.format(Date(millis)),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = palette.textPrimary
-                                    )
-                                    Icon(
-                                        imageVector = Icons.Default.Close,
-                                        contentDescription = "Remove date",
-                                        tint = palette.textSecondary,
-                                        modifier = Modifier
-                                            .size(14.dp)
-                                            .clickable { onRemoveDate(millis) }
-                                    )
-                                }
-                            }
+                            DateChip(
+                                label = "Leave · ${dateFormat.format(Date(millis))}",
+                                tint = palette.critical,
+                                onRemove = { onRemoveDate(millis) }
+                            )
+                        }
+                        simulatedHolidays.forEach { millis ->
+                            DateChip(
+                                label = "Holiday · ${dateFormat.format(Date(millis))}",
+                                tint = accent,
+                                onRemove = { onRemoveDate(millis) }
+                            )
                         }
                     }
                 }
@@ -371,7 +433,7 @@ fun AttendanceSimulatorCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .height(42.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(accent)
                     .clickable { onAddLeaveClick() },
@@ -388,13 +450,49 @@ fun AttendanceSimulatorCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Select Future Leave Date",
+                        text = "Add Leave or Holiday Date",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = palette.onAccent
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DateChip(
+    label: String,
+    tint: Color,
+    onRemove: () -> Unit
+) {
+    val palette = LocalAppPalette.current
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(tint.copy(alpha = 0.12f))
+            .border(0.5.dp, tint.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.textPrimary
+            )
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "Remove date",
+                tint = palette.textSecondary,
+                modifier = Modifier
+                    .size(14.dp)
+                    .clickable { onRemove() }
+            )
         }
     }
 }

@@ -109,14 +109,14 @@ fun SubjectDetailScreen(
                         val statusColor = if (isSafe) palette.positive else palette.critical
 
                         val estimatorText = if (!isSafe) {
-                            val needed = it.hoursNeeded ?: 0
+                            val needed = it.needToAttendForThreshold(threshold.toDouble())
                             if (needed > 0) {
                                 "You need to attend the next $needed classes consecutively to reach your target of $threshold%."
                             } else {
                                 "You are currently below your target of $threshold%."
                             }
                         } else {
-                            val canMiss = it.hoursCanSkip ?: 0
+                            val canMiss = it.canSkipForThreshold(threshold.toDouble())
                             if (canMiss == 0) {
                                 "You are exactly on track. You cannot afford to miss any upcoming classes without falling below $threshold%."
                             } else {
@@ -173,7 +173,7 @@ fun SubjectDetailScreen(
                                         )
                                         Spacer(modifier = Modifier.height(2.dp))
                                         Text(
-                                            text = it.percentage,
+                                            text = it.displayPercentage,
                                             fontSize = 22.sp,
                                             fontWeight = FontWeight.Black,
                                             color = statusColor
@@ -217,6 +217,13 @@ fun SubjectDetailScreen(
                             val newHeld = held + kotlin.math.abs(simDelta)
                             val projectedPct = if (newHeld > 0) (newAttended.toDouble() / newHeld) * 100.0 else 0.0
                             val simSafe = projectedPct >= threshold
+                            val targetFactor = threshold / 100.0
+                            val simCanSkip = if (newHeld > 0 && simSafe && targetFactor > 0.0) {
+                                maxOf(0, kotlin.math.floor((newAttended - targetFactor * newHeld) / targetFactor).toInt())
+                            } else 0
+                            val simNeed = if (newHeld > 0 && !simSafe && (1.0 - targetFactor) > 0.0) {
+                                maxOf(0, kotlin.math.ceil((targetFactor * newHeld - newAttended) / (1.0 - targetFactor)).toInt())
+                            } else 0
 
                             LiquidGlassCard(
                                 modifier = Modifier.fillMaxWidth(),
@@ -289,12 +296,20 @@ fun SubjectDetailScreen(
                                             }
                                         }
 
-                                        Text(
-                                            text = String.format(Locale.getDefault(), "%.2f%%", projectedPct),
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Black,
-                                            color = if (simSafe) palette.positive else palette.critical
-                                        )
+                                        Column(horizontalAlignment = Alignment.End) {
+                                            Text(
+                                                text = String.format(Locale.getDefault(), "%.2f%%", projectedPct),
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Black,
+                                                color = if (simSafe) palette.positive else palette.critical
+                                            )
+                                            Text(
+                                                text = if (simSafe) "Can skip $simCanSkip" else "Need $simNeed",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (simSafe) palette.textSecondary else palette.critical
+                                            )
+                                        }
                                     }
                                 }
                             }

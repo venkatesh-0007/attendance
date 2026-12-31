@@ -19,19 +19,20 @@ class LoginViewModel @Inject constructor(
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun login(studentId: String, password: String, onLoginSuccess: () -> Unit) {
-        if (studentId.isBlank() || password.isBlank()) {
+        val cleanId = studentId.trim()
+        if (cleanId.isEmpty() || password.isBlank()) {
             _uiState.value = LoginUiState.Error("Student ID and password cannot be empty")
             return
         }
 
         viewModelScope.launch {
             _uiState.value = LoginUiState.Loading
-            val result = repository.fetchAttendance(studentId, password)
+            val result = repository.fetchAttendance(cleanId, password)
             if (result.isSuccess) {
                 _uiState.value = LoginUiState.Success
                 onLoginSuccess()
             } else {
-                val errorMsg = result.exceptionOrNull()?.message ?: "Login failed"
+                val errorMsg = result.exceptionOrNull()?.message ?: "Sign in failed. Please check your credentials."
                 _uiState.value = LoginUiState.Error(errorMsg)
             }
         }
