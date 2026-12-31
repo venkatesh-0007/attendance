@@ -13,6 +13,10 @@
 -keep class retrofit2.Response { *; }
 -keep class okhttp3.ResponseBody { *; }
 
+# Keep Glance widget ActionCallbacks & receivers for reflective instantiation under R8
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); *; }
+-keep class com.attendance.app.widget.** { *; }
+
 # Keep WorkManager HiltWorker & Room WorkDatabase_Impl constructors
 -keep class com.attendance.app.worker.** { *; }
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

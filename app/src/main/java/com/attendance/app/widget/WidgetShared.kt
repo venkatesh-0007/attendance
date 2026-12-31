@@ -208,7 +208,7 @@ internal object WidgetActions {
     }
 }
 
-internal class SharedWidgetRefreshCallback : ActionCallback {
+class SharedWidgetRefreshCallback : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: androidx.glance.GlanceId, parameters: ActionParameters) {
         WidgetRefreshHelper.triggerRefresh(context)
     }
