@@ -16,6 +16,7 @@ class AttendanceSerializationTest {
     private val json = Json {
         ignoreUnknownKeys = true
         coerceInputValues = true
+        encodeDefaults = true
         isLenient = true
     }
 
@@ -130,6 +131,26 @@ class AttendanceSerializationTest {
         val detailPayload = """{"detail": "Invalid credentials"}"""
         val extracted = AttendanceParser.extractErrorMessage(detailPayload, 401, json)
         assertEquals("Invalid credentials", extracted)
+
+        val validationPayload = """{"detail":[{"type":"missing","loc":["query","student_id"],"msg":"Field required"}]}"""
+        assertEquals("Field required", AttendanceParser.extractErrorMessage(validationPayload, 422, json))
+
+        // Verify encodeDefaults=true round-trip with null fields does not crash or corrupt JSON
+        val minimalPayload = """
+            {
+                "roll_number": "24L31A4461",
+                "total_info": {
+                    "total_attended": 40,
+                    "total_held": 50,
+                    "total_percentage": "80.0%"
+                }
+            }
+        """.trimIndent()
+        val parsedMinimal = AttendanceParser.parse(minimalPayload, json).getOrThrow()
+        val reEncoded = json.encodeToString(AttendanceResponse.serializer(), parsedMinimal)
+        val reDecoded = json.decodeFromString<AttendanceResponse>(reEncoded)
+        assertEquals(40, reDecoded.attendedCount)
+        assertEquals(80.0, reDecoded.overallPercentage, 0.001)
 
         val leakyMessage = "timeout for https://attendancetracker-six.vercel.app/api/vercel/attendance?student_id=123&password=secret"
         val sanitized = AttendanceParser.sanitizeMessage(leakyMessage)

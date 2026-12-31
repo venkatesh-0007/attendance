@@ -82,8 +82,16 @@ object AttendanceParser {
     private fun extractFallbackErrorMessage(jsonText: String, json: Json): String? {
         val obj = runCatching { json.parseToJsonElement(jsonText) as? JsonObject }.getOrNull() ?: return null
         for (key in listOf("error", "detail", "message")) {
-            val value = (obj[key] as? JsonPrimitive)?.contentOrNull?.trim()
-            if (!value.isNullOrBlank()) return value
+            val element = obj[key] ?: continue
+            if (element is JsonPrimitive) {
+                val value = element.contentOrNull?.trim()
+                if (!value.isNullOrBlank()) return value
+            } else if (element is kotlinx.serialization.json.JsonArray) {
+                val firstMsg = element.firstNotNullOfOrNull { item ->
+                    ((item as? JsonObject)?.get("msg") as? JsonPrimitive)?.contentOrNull?.trim()
+                }
+                if (!firstMsg.isNullOrBlank()) return firstMsg
+            }
         }
         return null
     }

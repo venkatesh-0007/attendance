@@ -121,10 +121,10 @@ fun MainNavigation(initialTarget: String? = null) {
                 LoginScreen(
                     onLoginSuccess = {
                         com.attendance.app.worker.SyncScheduler.schedulePeriodicSync(context, replaceExisting = false)
-                        while (backStack.size > 0) {
-                            backStack.removeLastOrNull()
-                        }
                         backStack.add(Dashboard)
+                        while (backStack.size > 1) {
+                            backStack.removeAt(0)
+                        }
                     }
                 )
             }
@@ -164,10 +164,10 @@ fun MainNavigation(initialTarget: String? = null) {
                 SettingsScreen(
                     onAddAccount = { navigateTo(Login) },
                     onLogout = {
-                        while (backStack.size > 0) {
-                            backStack.removeLastOrNull()
-                        }
                         backStack.add(Login)
+                        while (backStack.size > 1) {
+                            backStack.removeAt(0)
+                        }
                     },
                     onBack = { popBack() }
                 )

@@ -1,5 +1,6 @@
 package com.attendance.app.data.model
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -42,12 +43,13 @@ object FlexibleStringSerializer : KSerializer<String> {
 /**
  * Decodes a nullable JSON primitive into a String? safely.
  */
+@OptIn(ExperimentalSerializationApi::class)
 object FlexibleNullableStringSerializer : KSerializer<String?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("FlexibleNullableString", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: String?) {
-        if (value == null) encoder.encodeString("") else encoder.encodeString(value)
+        if (value == null) encoder.encodeNull() else encoder.encodeString(value)
     }
 
     override fun deserialize(decoder: Decoder): String? {
@@ -87,12 +89,13 @@ object FlexibleIntSerializer : KSerializer<Int> {
 /**
  * Decodes a nullable integer from JSON numbers, floating-point numbers, or numeric strings.
  */
+@OptIn(ExperimentalSerializationApi::class)
 object FlexibleNullableIntSerializer : KSerializer<Int?> {
     override val descriptor: SerialDescriptor =
         PrimitiveSerialDescriptor("FlexibleNullableInt", PrimitiveKind.INT)
 
     override fun serialize(encoder: Encoder, value: Int?) {
-        if (value != null) encoder.encodeInt(value)
+        if (value == null) encoder.encodeNull() else encoder.encodeInt(value)
     }
 
     override fun deserialize(decoder: Decoder): Int? {
@@ -102,19 +105,22 @@ object FlexibleNullableIntSerializer : KSerializer<Int?> {
         element.intOrNull?.let { return it }
         element.doubleOrNull?.let { return it.toInt() }
         val text = element.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return text.toIntOrNull() ?: text.toDoubleOrNull()?.toInt()
+        return text.toIntOrNull() ?: text.toDoubleOrNull()?.toInt() ?: 0
     }
 }
 
 /**
  * Decodes a list of table rows where individual cells may be strings, numbers, booleans, or null.
  */
+@OptIn(ExperimentalSerializationApi::class)
 object FlexibleTableRowsSerializer : KSerializer<List<List<String>>?> {
     private val delegate = ListSerializer(ListSerializer(FlexibleStringSerializer))
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("FlexibleTableRows")
 
     override fun serialize(encoder: Encoder, value: List<List<String>>?) {
-        if (value != null) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
             delegate.serialize(encoder, value)
         }
     }
@@ -142,12 +148,15 @@ object FlexibleTableRowsSerializer : KSerializer<List<List<String>>?> {
 /**
  * Decodes a list of strings where elements may be numbers or null.
  */
+@OptIn(ExperimentalSerializationApi::class)
 object FlexibleStringListSerializer : KSerializer<List<String>?> {
     private val delegate = ListSerializer(FlexibleStringSerializer)
     override val descriptor: SerialDescriptor = buildClassSerialDescriptor("FlexibleStringList")
 
     override fun serialize(encoder: Encoder, value: List<String>?) {
-        if (value != null) {
+        if (value == null) {
+            encoder.encodeNull()
+        } else {
             delegate.serialize(encoder, value)
         }
     }

@@ -1,29 +1,24 @@
 # Keep Kotlinx Serialization classes & serializers
--keepattributes *Annotation*, InnerClasses
+-keepattributes *Annotation*, InnerClasses, Signature, Exceptions
 -dontnote kotlinx.serialization.SerializationKt
--keep,includedescriptorclasses class com.attendance.app.data.model.**$$serializer { *; }
--keepclassmembers class com.attendance.app.data.model.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.attendance.app.data.model.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
+-keep,includedescriptorclasses class com.attendance.app.data.model.** { *; }
+-keep,includedescriptorclasses class com.attendance.app.update.** { *; }
 
-# Keep UpdateManifest serializer
--keep,includedescriptorclasses class com.attendance.app.update.**$$serializer { *; }
--keepclassmembers class com.attendance.app.update.** {
-    *** Companion;
-}
--keepclasseswithmembers class com.attendance.app.update.** {
-    kotlinx.serialization.KSerializer serializer(...);
-}
-
-# Keep Navigation3 @Serializable keys
+# Keep Navigation3 @Serializable keys (both data classes and data objects)
+-keep,includedescriptorclasses class * implements androidx.navigation3.runtime.NavKey { *; }
 -keep,includedescriptorclasses class com.attendance.app.**$$serializer { *; }
 
-# Keep Retrofit service interfaces
--keepattributes Signature, Exceptions
+# Keep Retrofit service interfaces and response types
 -keep interface com.attendance.app.data.api.AttendanceApi { *; }
+-keep class retrofit2.Response { *; }
+-keep class okhttp3.ResponseBody { *; }
+
+# Keep WorkManager HiltWorker classes
+-keep class com.attendance.app.worker.** { *; }
+
+# Keep EncryptedSharedPreferences & Tink crypto classes under R8 full mode
+-keep class androidx.security.crypto.** { *; }
+-keep class com.google.crypto.tink.proto.** { *; }
 
 # Compile-time ErrorProne annotations referenced by Tink (androidx.security:security-crypto)
 -dontwarn com.google.errorprone.annotations.CanIgnoreReturnValue

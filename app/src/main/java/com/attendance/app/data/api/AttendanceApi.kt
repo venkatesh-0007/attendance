@@ -11,6 +11,6 @@ interface AttendanceApi {
     suspend fun getAttendance(
         @Query("student_id") studentId: String,
         @Query("password") password: String,
-        @Query("code") code: String = ApiConfig.INSTITUTION_CODE
+        @Query("code") code: String
     ): Response<ResponseBody>
 }
