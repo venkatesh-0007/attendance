@@ -85,7 +85,7 @@ class AttendanceWidget : GlanceAppWidget() {
                 .background(ColorProvider(palette.surfaceBg))
                 .cornerRadius(20.dp)
                 .padding(outerPadding),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.Start
         ) {
             if (state == null) {
@@ -112,7 +112,7 @@ class AttendanceWidget : GlanceAppWidget() {
                     Text(
                         text = headerTitle,
                         style = TextStyle(
-                            fontSize = if (isCompact) 12.sp else 13.sp,
+                            fontSize = if (isCompact) 12.5.sp else 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = ColorProvider(palette.onSurface)
                         ),
@@ -122,13 +122,14 @@ class AttendanceWidget : GlanceAppWidget() {
                             .clickable(WidgetActions.openScreen("DASHBOARD", studentId))
                     )
 
-                    if (!isCompact && state.lastUpdated.isNotEmpty()) {
+                    if (state.lastUpdated.isNotEmpty()) {
                         Text(
                             text = state.lastUpdated,
                             style = TextStyle(
-                                fontSize = 9.sp,
+                                fontSize = if (isCompact) 8.sp else 9.sp,
                                 color = ColorProvider(palette.onSurfaceVariant)
-                            )
+                            ),
+                            maxLines = 1
                         )
                         Spacer(modifier = GlanceModifier.width(4.dp))
                     }
@@ -142,7 +143,7 @@ class AttendanceWidget : GlanceAppWidget() {
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.height(if (isCompact) 1.dp else 2.dp))
+                Spacer(modifier = GlanceModifier.height(if (isCompact) 2.dp else 4.dp))
 
                 // Percentage + Status Badge
                 Row(
@@ -154,25 +155,25 @@ class AttendanceWidget : GlanceAppWidget() {
                     Text(
                         text = String.format(Locale.getDefault(), "%.1f%%", state.attendancePercentage),
                         style = TextStyle(
-                            fontSize = if (isCompact) 22.sp else 25.sp,
+                            fontSize = if (isCompact) 24.sp else 28.sp,
                             fontWeight = FontWeight.Bold,
                             color = ColorProvider(statusColor)
                         ),
                         maxLines = 1
                     )
 
-                    Spacer(modifier = GlanceModifier.width(6.dp))
+                    Spacer(modifier = GlanceModifier.width(8.dp))
 
                     WidgetStatusBadge(
                         status = state.attendanceStatus,
                         palette = palette,
-                        fontSize = 8.5.sp,
-                        horizontalPadding = 6.dp,
-                        verticalPadding = 2.dp
+                        fontSize = if (isCompact) 8.5.sp else 9.sp,
+                        horizontalPadding = 7.dp,
+                        verticalPadding = 2.5.dp
                     )
                 }
 
-                Spacer(modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.height(if (isCompact) 8.dp else 10.dp))
 
                 // 2. MIDDLE SECTION: Skip / Attend Prediction Card
                 val isCanSkip = !isCritical && state.periodsCanSkip > 0
@@ -189,9 +190,10 @@ class AttendanceWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
+                        .defaultWeight()
                         .background(ColorProvider(skipBg))
-                        .cornerRadius(12.dp)
-                        .padding(horizontal = if (isCompact) 8.dp else 10.dp, vertical = if (isCompact) 6.dp else 8.dp)
+                        .cornerRadius(14.dp)
+                        .padding(horizontal = if (isCompact) 8.dp else 11.dp, vertical = if (isCompact) 6.dp else 8.dp)
                         .clickable(WidgetActions.openScreen("PREDICTION", studentId)),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -202,27 +204,27 @@ class AttendanceWidget : GlanceAppWidget() {
                         Box(
                             modifier = GlanceModifier
                                 .background(ColorProvider(badgeBg))
-                                .cornerRadius(8.dp)
-                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                                .cornerRadius(9.dp)
+                                .padding(horizontal = if (isCompact) 7.dp else 9.dp, vertical = if (isCompact) 3.dp else 5.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = mainNumberStr,
                                 style = TextStyle(
-                                    fontSize = if (isCompact) 15.sp else 17.sp,
+                                    fontSize = if (isCompact) 16.sp else 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ColorProvider(badgeFg)
                                 )
                             )
                         }
 
-                        Spacer(modifier = GlanceModifier.width(8.dp))
+                        Spacer(modifier = GlanceModifier.width(9.dp))
 
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
                                 text = titleStr,
                                 style = TextStyle(
-                                    fontSize = if (isCompact) 10.5.sp else 11.sp,
+                                    fontSize = if (isCompact) 11.sp else 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ColorProvider(skipTextColor)
                                 ),
@@ -231,7 +233,7 @@ class AttendanceWidget : GlanceAppWidget() {
                             Text(
                                 text = subtitleStr,
                                 style = TextStyle(
-                                    fontSize = 8.5.sp,
+                                    fontSize = if (isCompact) 8.5.sp else 9.5.sp,
                                     color = ColorProvider(skipSubColor)
                                 ),
                                 maxLines = 1
@@ -246,10 +248,12 @@ class AttendanceWidget : GlanceAppWidget() {
                 Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
+                        .defaultWeight()
                         .background(ColorProvider(palette.cardBg))
-                        .cornerRadius(12.dp)
-                        .padding(horizontal = if (isCompact) 8.dp else 10.dp, vertical = if (isCompact) 6.dp else 8.dp)
-                        .clickable(WidgetActions.openScreen("TODAYS_REGISTER", studentId))
+                        .cornerRadius(14.dp)
+                        .padding(horizontal = if (isCompact) 8.dp else 11.dp, vertical = if (isCompact) 6.dp else 8.dp)
+                        .clickable(WidgetActions.openScreen("TODAYS_REGISTER", studentId)),
+                    contentAlignment = Alignment.CenterStart
                 ) {
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
                         val rawTimeline = state.todayAttendanceTimeline
