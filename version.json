@@ -1,9 +1,9 @@
 {
-  "versionCode": 113,
-  "versionName": "1.13",
-  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.13/Attendance-v1.13-release.apk",
-  "sha256": "a580a6369c1faddb3bbdfa9e4bb4318e5037a7c904ee93a328665aa8e74b6291",
+  "versionCode": 114,
+  "versionName": "1.14",
+  "downloadUrl": "https://github.com/venkatesh-0007/attendance/releases/download/v1.14/Attendance-v1.14-release.apk",
+  "sha256": "fe43cecfda16703f66c2af1ebcfea084a9aeaf2e120eb7e14466a504a79aeb48",
   "forceUpdate": false,
   "minSupportedVersionCode": 100,
-  "releaseNotes": "- chore(release): bump default version to v1.13\n- feat(widget): replace loading preview with box layouts for all widgets\n- feat(widget): add monochrome preview colors and box drawables\n- fix(accounts): activate newly added user and sync ViewModels\n- fix(accounts): expose reactive savedAccounts flow in repository\n- chore(release): update version.json for v1.12"
+  "releaseNotes": "- chore(release): bump default version to v1.14\n- feat(sync): add auto-sync toggle and 1h/2h/3h/6h/1d intervals\n- fix(sync): expedite manual refresh with REPLACE and guard network check\n- fix(widget): keep Glance ActionCallbacks under R8 and declare network state permission\n- chore(release): update version.json for v1.13"
 }
