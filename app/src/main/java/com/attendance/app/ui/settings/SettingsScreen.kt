@@ -399,12 +399,17 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Active Hours Sync Only", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
-                                Text("Only fetch in background during college hours", fontSize = 11.5.sp, color = palette.textSecondary)
+                                Text("Automatic Sync", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                                Text(
+                                    if (viewModel.autoSyncEnabled) "Automatically refresh attendance in the background"
+                                    else "Turned off — refresh manually from app or widgets",
+                                    fontSize = 11.5.sp,
+                                    color = palette.textSecondary
+                                )
                             }
                             Switch(
-                                checked = viewModel.autoSyncActiveHoursOnly,
-                                onCheckedChange = { viewModel.updateAutoSyncActiveHoursOnly(it) },
+                                checked = viewModel.autoSyncEnabled,
+                                onCheckedChange = { viewModel.updateAutoSyncEnabled(it, context) },
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = palette.onAccent,
                                     checkedTrackColor = accent
@@ -412,33 +417,55 @@ fun SettingsScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text("Sync Frequency", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        val intervals = listOf(30 to "30m", 60 to "1h", 120 to "2h", 180 to "3h", 360 to "6h")
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            intervals.forEach { (mins, label) ->
-                                val isSelected = viewModel.refreshIntervalMinutes == mins
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) accent else palette.pillBg)
-                                        .border(0.75.dp, if (isSelected) accent else palette.pillBorder, RoundedCornerShape(8.dp))
-                                        .clickable { viewModel.updateRefreshInterval(mins, context) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = label,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) palette.onAccent else palette.textSecondary
+                        if (viewModel.autoSyncEnabled) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Active Hours Sync Only", fontSize = 14.5.sp, fontWeight = FontWeight.Bold, color = palette.textPrimary)
+                                    Text("Only fetch in background during college hours", fontSize = 11.5.sp, color = palette.textSecondary)
+                                }
+                                Switch(
+                                    checked = viewModel.autoSyncActiveHoursOnly,
+                                    onCheckedChange = { viewModel.updateAutoSyncActiveHoursOnly(it) },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = palette.onAccent,
+                                        checkedTrackColor = accent
                                     )
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text("Sync Frequency", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            val intervals = listOf(60 to "1h", 120 to "2h", 180 to "3h", 360 to "6h", 1440 to "1d")
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                intervals.forEach { (mins, label) ->
+                                    val isSelected = viewModel.refreshIntervalMinutes == mins
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(34.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(if (isSelected) accent else palette.pillBg)
+                                            .border(0.75.dp, if (isSelected) accent else palette.pillBorder, RoundedCornerShape(8.dp))
+                                            .clickable { viewModel.updateRefreshInterval(mins, context) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isSelected) palette.onAccent else palette.textSecondary
+                                        )
+                                    }
                                 }
                             }
                         }

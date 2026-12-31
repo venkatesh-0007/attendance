@@ -73,6 +73,7 @@ class SecurePreferences(context: Context) {
         private const val KEY_LAST_UPDATED = "last_updated_timestamp"
         private const val KEY_ATTENDANCE_CACHE_PREFIX = "attendance_cache_"
         private const val KEY_ACCOUNTS_JSON = "accounts_json"
+        private const val KEY_AUTO_SYNC_ENABLED = "auto_sync_enabled"
         private const val KEY_AUTO_SYNC_ACTIVE_HOURS_ONLY = "auto_sync_active_hours_only"
         private const val KEY_ACTIVE_START_HOUR = "active_start_hour"
         private const val KEY_ACTIVE_END_HOUR = "active_end_hour"
@@ -124,6 +125,10 @@ class SecurePreferences(context: Context) {
     var accountsJson: String?
         get() = prefs.getString(KEY_ACCOUNTS_JSON, null)
         set(value) = prefs.edit().putString(KEY_ACCOUNTS_JSON, value).apply()
+
+    var autoSyncEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_SYNC_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_SYNC_ENABLED, value).apply()
 
     var autoSyncActiveHoursOnly: Boolean
         get() = prefs.getBoolean(KEY_AUTO_SYNC_ACTIVE_HOURS_ONLY, true)

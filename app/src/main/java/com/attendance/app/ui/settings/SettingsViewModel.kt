@@ -50,6 +50,9 @@ class SettingsViewModel @Inject constructor(
     var currentStudentId by mutableStateOf(prefs.studentId)
         private set
 
+    var autoSyncEnabled by mutableStateOf(prefs.autoSyncEnabled)
+        private set
+
     var autoSyncActiveHoursOnly by mutableStateOf(prefs.autoSyncActiveHoursOnly)
         private set
 
@@ -99,6 +102,16 @@ class SettingsViewModel @Inject constructor(
         prefs.refreshIntervalMinutes = minutes
         refreshIntervalMinutes = minutes
         rescheduleWorker(context)
+    }
+
+    fun updateAutoSyncEnabled(enabled: Boolean, context: Context) {
+        prefs.autoSyncEnabled = enabled
+        autoSyncEnabled = enabled
+        if (enabled) {
+            rescheduleWorker(context)
+        } else {
+            SyncScheduler.cancelPeriodicSync(context.applicationContext)
+        }
     }
 
     fun updateAutoSyncActiveHoursOnly(enabled: Boolean) {

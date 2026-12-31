@@ -216,6 +216,9 @@ class AttendanceRepository(
         val accounts = getSavedAccounts()
         accounts.forEach { prefs.removeAccountData(it.studentId) }
         prefs.accountsJson = null
+        context?.let { ctx ->
+            com.attendance.app.worker.SyncScheduler.cancelPeriodicSync(ctx)
+        }
         logout()
     }
 
