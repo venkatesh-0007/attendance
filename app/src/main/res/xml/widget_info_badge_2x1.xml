@@ -2,7 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_desc_badge"
     android:initialLayout="@layout/glance_default_layout"
-    android:previewLayout="@layout/glance_default_layout"
+    android:previewLayout="@layout/widget_preview_badge"
     android:minWidth="110dp"
     android:minHeight="40dp"
     android:minResizeWidth="100dp"
